@@ -883,6 +883,8 @@
     .wl-display { font-size: 11px; }
 
     /* Skills table — horizontal scroll instead of squishing */
+    /* v206: "RANK" spilled into "TEAM" at this width ("RANKEAM"). */
+    .skill-table .skill-header-row { font-size: 9.5px; letter-spacing: 0.5px; }
     .skill-header-row, .skill-row {
       grid-template-columns: 40px 1fr 60px 60px 65px;
       padding: 8px 8px;
@@ -2669,7 +2671,7 @@
   .set-p, .set-state { font-family: var(--body); font-size: 15px; line-height: 1.5; color: var(--text-dim); margin: 0 0 14px; max-width: 60ch; }
   .set-state { margin: 12px 0 0; }
   .set-state strong { color: var(--text); }
-  .set-link { background: none; border: 0; padding: 8px 6px; color: var(--accent-bright); cursor: pointer; font: inherit; text-decoration: underline; }
+  .set-link { background: none; border: 0; padding: 8px 0; color: var(--accent-bright); cursor: pointer; font: inherit; text-decoration: underline; }
   .set-sub { font-family: var(--body); font-size: 13px; color: var(--text-muted); margin: 14px 0 8px; }
   .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
   .theme-grid .theme-section-label { grid-column: 1 / -1; border: 0; padding: 8px 0 0; background: none;
@@ -2887,7 +2889,7 @@
     <button class="tab-btn" data-short="SKILLS" data-tab="skills" onclick="switchTab('skills')">SKILLS RANKINGS<svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></button>
     <button class="tab-btn" data-short="EVENT" data-tab="tournament" onclick="switchTab('tournament')">TOURNAMENT<svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8.500 20h7"/></svg></button>
     <button class="tab-btn" data-short="JUMPER" data-tab="rewatch" onclick="switchTab('rewatch')">JUMPER<svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.500" y="5.500" width="17" height="13" rx="1.500"/><path d="M10 9.500v5l4.500-2.500z"/></svg></button>
-    <button class="tab-btn" data-short="FINDER" data-tab="simulator" onclick="switchTab('simulator')">SIMULATOR<svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 19l5-6 4 3 7-9"/><path d="M16 7h4v4"/></svg></button>
+    <button class="tab-btn" data-short="FINDER" data-tab="simulator" onclick="switchTab('simulator')">EVENT SCOUT<svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 19l5-6 4 3 7-9"/><path d="M16 7h4v4"/></svg></button>
     <button class="tab-btn" data-short="INFO" data-tab="info" onclick="switchTab('info')">INFO<svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.500"/><path d="M12 11v5.500M12 7.600v.200"/></svg></button>
     <button class="tab-btn" data-short="SETTINGS" data-tab="settings" onclick="switchTab('settings')">SETTINGS<svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h10M18 7h2M4 12h3M11 12h9M4 17h12M20 17h0"/><circle cx="16" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg></button>
     <div class="tab-indicator" id="tabIndicator"></div>
@@ -2908,7 +2910,7 @@
     <div class="controls-row">
       <div class="input-wrap" style="flex:2;min-width:200px;">
         <span class="input-label">TEAM NUMBER(S)</span>
-        <input type="text" id="detailTeamInput" placeholder="66449A  —  or several: 66449A, 66449B, 66449C" autocomplete="off">
+        <input type="text" id="detailTeamInput" placeholder="66449A, or several: 66449A, 1234X" autocomplete="off">
       </div>
       <div class="input-wrap select-wrap" style="min-width:140px;">
         <span class="input-label">GRADE</span>
@@ -2938,7 +2940,7 @@
       <div class="input-wrap select-wrap" style="min-width:140px;">
         <span class="input-label">REGION</span>
         <select id="regionSelect" onchange="onRegionChange()">
-          <option value="">Global (all regions)</option>
+          <option value="">Global</option>
           <option value="USA">United States</option>
         </select>
       </div>
@@ -2989,7 +2991,7 @@
     <div class="controls-row">
       <div class="input-wrap" style="flex:2;">
         <span class="input-label keep-case">Event SKU or search</span>
-        <input type="text" id="tournamentInput" placeholder="Event SKU, team number (e.g. 66449A), or event name" autocomplete="off">
+        <input type="text" id="tournamentInput" placeholder="Event code, team, or event name" autocomplete="off">
       </div>
       <div class="input-wrap select-wrap" style="min-width:140px;">
         <span class="input-label">GRADE</span>
@@ -3034,7 +3036,7 @@
     <div class="controls-row">
       <div class="input-wrap" style="flex:2;min-width:200px;">
         <span class="input-label keep-case">Event (name or SKU)</span>
-        <input type="text" id="rwEventInput" placeholder="event name or code (RE-… or VE-…)" autocomplete="off">
+        <input type="text" id="rwEventInput" placeholder="Event name or code" autocomplete="off">
       </div>
       <button class="btn btn-secondary" onclick="rewatchLoadEvent()">WATCH EVENT</button>
     </div>
@@ -3047,15 +3049,12 @@
   <!-- ═══════════ EVENT SCOUT ═══════════ -->
   <section class="search-section tab-panel" id="tab-simulator">
     <div class="section-label">Event Scout <span class="section-info" title="Size up an event's field before you register: how strong it is, how many spots it carries, and where you would land. Match predictions, the pick list and bracket odds now live inside TOURNAMENT, on the event you are looking at.">i</span></div>
-    <!-- shared season selector -->
-    <div class="controls-row sim-season-row">
-      <div class="input-wrap select-wrap" style="min-width:200px;">
-        <span class="input-label">SEASON</span>
-        <select id="simSeasonSelect"></select>
-      </div>
-      <div class="sim-season-note">Which season's results to judge a field by.</div>
-    </div>
+    <!-- v206: one row, like every other tab (the season sat alone, full width, with a note off to its right) -->
       <div class="controls-row">
+        <div class="input-wrap select-wrap" style="min-width:160px;" title="Which season's results to judge a field by">
+          <span class="input-label">SEASON</span>
+          <select id="simSeasonSelect"></select>
+        </div>
         <div class="input-wrap" style="min-width:140px;"><span class="input-label">YOUR TEAM</span>
           <input type="text" id="simEscoutYou" placeholder="e.g. 66449A" autocomplete="off"></div>
         <div class="input-wrap select-wrap" style="min-width:170px;"><span class="input-label">SEARCH</span>
@@ -3106,9 +3105,9 @@
         <button class="btn btn-primary" onclick="vtPassSave()">Save</button>
       </div>
       <div class="set-state" id="vtSetState"></div>
-      <button class="set-link" onclick="vtPassForget()">Remove the admin key from this device</button>
+      <button class="set-link" id="vtPassForgetBtn" onclick="vtPassForget()" hidden>Remove the admin key from this device</button>
       <p class="set-p" style="margin-top:14px"><strong>Teach the robot finder.</strong> The desktop app sends the frames it was least sure of here, so they can be corrected on any device, a phone included. What you correct goes back to the app for training.</p>
-      <button class="btn btn-secondary" onclick="vtReviewOpen()">Review frames</button>
+      <div><button class="btn btn-secondary" onclick="vtReviewOpen()">Review frames</button></div>
     </div>
     <div class="set-group">
       <h3 class="set-h">Color theme</h3>
@@ -3733,7 +3732,7 @@ function rwMergePublished(eid, local) {
 // One release number across index.html, proxy.js and sw.js, so the debug page
 // can prove all three are the versions you just deployed. Bump all three
 // together; a mismatch means one of the files didn't land.
-const APP_BUILD = 'v205';
+const APP_BUILD = 'v206';
 
 const vsDebug = {
   errors: [],        // last few failed API calls
@@ -8509,7 +8508,11 @@ async function vtSettingsRefresh(note) {
   else if (!st.db) lines.push('<strong>Shared storage is not set up.</strong> What the tracker learns stays on this device.');
   else if (!st.passcode) lines.push('<strong>Shared storage is connected, but no admin key is set on the server</strong>, so nothing can be saved to it yet.');
   else lines.push('<strong>Shared storage is connected.</strong> Anyone can read what has been learned; saving needs the admin key. With it, stream links you find or paste in the Jumper are shared with every device too.');
-  lines.push(vtPass() ? 'The admin key is saved on this device.' : 'No admin key is saved on this device.');
+  const hasKey = !!vtPass();
+  lines.push(hasKey ? 'The admin key is saved on this device.' : 'No admin key is saved on this device.');
+  // v206: "Remove the admin key" only when there is one to remove.
+  const forget = document.getElementById('vtPassForgetBtn');
+  if (forget) forget.hidden = !hasKey;
   if (note) lines.push(esc(note));
   el.innerHTML = lines.join(' ');
 }
@@ -14684,11 +14687,11 @@ function renderSkillsPage() {
   wrap.innerHTML = `
     <div class="skill-table">
       <div class="skill-header-row">
-        <div class="skill-rank">RANK</div>
-        <div class="skill-team">TEAM</div>
-        <div class="skill-score">AUTON</div>
-        <div class="skill-score">DRIVER</div>
-        <div class="skill-score">TOTAL</div>
+        <div>RANK</div>
+        <div>TEAM</div>
+        <div>AUTON</div>
+        <div>DRIVER</div>
+        <div>TOTAL</div>
       </div>
       ${rows}
     </div>
@@ -18087,8 +18090,6 @@ async function gatherTeamData(teamNumber, seasonId, gradeLevel = 'High School') 
 
   const awpRate = totalRankedMatches > 0 ? Math.min(100, finalAwpCount / totalRankedMatches * 100) : null;
 
-  // Auton Win % — fall back to AWP count as a minimum estimate
-  // (You can't earn an AWP without winning auton, so AWPs ≥ auton wins minimum)
   let autonRate = autonPlayed > 0 ? autonWins / autonPlayed * 100 : null;
   // v205: an AWP does not need the autonomous bonus (<SC8>), so it says
   // nothing about autonomous wins. Autonomous Points do: 10 a bonus won, 5 a tie.
@@ -18116,6 +18117,10 @@ async function gatherTeamData(teamNumber, seasonId, gradeLevel = 'High School') 
     stateSkillsRank = t.stateRank;
     regionSkillsRank = t.eventRegionRank;
     officialCombined = t.combined;
+    // v206: the tile read "120 · 0 driver 0 auton" when this team's own skills
+    // list was empty but the season board had its runs: the parts come from there too.
+    driverSkill = Math.max(driverSkill, Number(t.driver) || 0);
+    progSkill = Math.max(progSkill, Number(t.programming) || 0);
     totalWorldTeams = seasonSkills.totalCount;
     if (t.region) {
       totalStateTeams = seasonSkills.teams.filter(x => x.region === t.region).length;
@@ -18608,7 +18613,8 @@ function buildRadarSVG(axes) {
     const [x, y] = pt(i, R * Math.max(0, Math.min(100, ax.value || 0)) / 100);
     return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.5" style="fill:var(--accent-bright)"/>`;
   }).join('');
-  return `<svg viewBox="0 0 ${size} ${size}" class="radar-svg" xmlns="http://www.w3.org/2000/svg">
+  // v206: 44 spare on each side, so "Experience" and "World Skill" are not cut off.
+  return `<svg viewBox="-44 0 ${size + 88} ${size}" class="radar-svg" xmlns="http://www.w3.org/2000/svg">
     ${grid}${spokes}
     <polygon points="${valPts}" fill-opacity="0.28" stroke-width="2" stroke-linejoin="round" style="fill:var(--accent);stroke:var(--accent-bright)"/>
     ${dots}${labels}
@@ -18883,7 +18889,7 @@ function renderDetailedTeam(d, eventFilter) {
   const overview = [
     { label: 'WIN RATE', big: wr !== null ? `${wr.toFixed(0)}%` : '—', sub: tot > 0 ? `${w}-${l}${ti ? '-' + ti : ''} record` : 'no matches' },
     { label: 'EVENTS PLAYED', big: String(d.eventsList.length || d.rankings.length || 0), sub: eventFilter !== 'all' ? 'filtered' : 'this season' },
-    { label: 'TOTAL MATCHES', big: String(tot), sub: `${d.eventsList.length} events` },
+    { label: 'TOTAL MATCHES', big: String(tot), sub: `${d.eventsList.length} event${d.eventsList.length === 1 ? '' : 's'}` },
     { label: 'HIGHEST SKILLS', big: String(d.officialCombined || (d.progSkill + d.driverSkill) || '—'), sub: `${d.driverSkill} driver ${d.progSkill} auton` },
     { label: 'SIG WIN RATE', big: d.sigWinRate !== null ? `${d.sigWinRate.toFixed(0)}%` : '—', sub: d.sigTotal > 0 ? `${d.sigWins}-${d.sigLosses}${d.sigTies ? '-' + d.sigTies : ''} at signatures` : 'no signature matches' },
     { label: 'AWP %', big: d.awpRate !== null ? `${d.awpRate.toFixed(0)}%` : '—', sub: d.totalRankedMatches > 0 ? `${d.finalAwpCount} of ${d.totalRankedMatches}` : 'no data' }

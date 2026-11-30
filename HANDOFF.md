@@ -5,7 +5,7 @@ with no memory of the sessions that produced it. Read this before changing
 anything in the Jumper or `api/proxy.js`; several of the bugs below were fixed,
 regressed, and fixed again because the reasoning wasn't written down.
 
-Current release: **v205**. Everything green: 143 test files.
+Current release: **v206**. Everything green: 143 test files.
 
 **Since v132 the page is edited in `src/index.html` and `index.html` is BUILT** (`node tools/build.mjs`, needs `npm install`). Never edit `index.html` by hand; t122 fails if it is not exactly what the source builds. `APP_BUILD` lives in `src/index.html`. (The `v19` in §8's
 example output is an example; the number in the three files is what counts.)
@@ -2972,6 +2972,21 @@ on 2026-11-16 mentioned a 10-point autonomous bonus for qualification matches,
 so `VT_PTS_AUTO` may be 2 high — negligible against match totals, but check.
 Matches tracked before v115 have no pins and cannot be checked without being
 tracked again.
+
+**v206 (app 2.62) — a look over everything.** "hunt for bugs… stuff isnt
+perfectly aligned… clean up and optimize". New dev tool tests/ui_shots.mjs
+(PW=/opt/npm-tools/node_modules/playwright node ui_shots.mjs OUTDIR): every
+tab plus my team / scouted / event / skills board, desktop and phone, with
+the test fixtures; flags sideways scroll and console errors. Fixed:
+skills header ("RANKEAM" on phones; header cells no longer use the row
+classes), radar labels cut off (viewBox padded), "Highest skills 120 · 0
+driver 0 auton" (parts from the season board), "1 events", "Remove the admin
+key" shown with no key (hidden), Review frames sat beside "more", Event
+Scout's season alone on its own row (one row now), desktop tab "SIMULATOR"
+named for a page called Event Scout, placeholders cut off on phones, region
+select truncated ("Global"). App: four cards in one row (two, then one, on
+narrower windows); unused imports/variables removed (pyflakes clean). Load:
+FCP ~140 ms, 199 KB gzipped; nothing to optimise there.
 
 **v205 — the code's game assumptions checked against the Override manual.**
 Asked to find "things like these" after v204. Fixed:
