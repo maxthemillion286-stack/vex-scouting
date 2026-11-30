@@ -23,10 +23,10 @@
 
 import base64, hashlib, json, math, os, random, re, shutil, subprocess, sys, threading, time
 import urllib.request, urllib.error, urllib.parse
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = '2.61'
+VERSION = '2.62'
 INTERACTIVE = True                # False when a button started this, not a person at the console
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIRS = {k: os.path.join(HERE, k) for k in ('models', 'videos', 'data', 'build')}
@@ -218,7 +218,6 @@ def _grid(img, x0, x1, y0, y1, sx, sy):
 
 def color_of(img, box):
     """1 red, 2 blue, 0 cannot tell: strongly red and strongly blue pixels on a grid."""
-    import numpy as np
     px = _grid(img, math.floor(box[0]), box[0] + box[2], math.floor(box[1]), box[1] + box[3],
                max(1, int(box[2] // 20)), max(1, int(box[3] // 20)))
     if px is None:
@@ -2248,7 +2247,6 @@ def field_inverse(q):
     order (the same order as quad_fwd). → a function, or None."""
     import cv2, numpy as np
     L = lens_of(q)
-    q0 = q
     q = straight_q(q)
     cx, cy = (q[0] + q[2] + q[4] + q[6]) / 4, (q[1] + q[3] + q[5] + q[7]) / 4
     pts = sorted(((q[i], q[i + 1]) for i in range(0, 8, 2)), key=lambda t: math.atan2(t[1] - cy, t[0] - cx))
@@ -5428,7 +5426,6 @@ class StackReader:
         return [stack_decode(o) for o in out]
 
     def counts(self, frame, spots, memory=None):
-        np = self.np
         cnt, crops, where = [], [], []
         for k, sb in enumerate(spots or []):
             c = stack_crop(frame, sb) if sb else None
@@ -6044,8 +6041,8 @@ UI_HTML = r"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="v
  header .sp{flex:1} .pill{font-size:13px;padding:4px 10px;border-radius:99px;background:#1f2633;color:var(--dim)} .pill.ok{color:var(--green)} .pill.bad{color:var(--amber)}
  button{font:inherit;color:#fff;background:var(--blue);border:0;border-radius:9px;padding:10px 18px;cursor:pointer;font-weight:600}
  button:disabled{opacity:.45;cursor:default} button.ghost{background:#252b38;font-weight:500} button.stop{background:var(--red)} button.link{background:none;color:var(--dim);padding:4px 6px;font-weight:400;text-decoration:underline}
- main{max-width:1080px;margin:0 auto;padding:22px}
- .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px} @media(max-width:820px){.cards{grid-template-columns:1fr}}
+ main{max-width:1260px;margin:0 auto;padding:22px}
+ .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px} @media(max-width:1180px){.cards{grid-template-columns:repeat(2,1fr)}} @media(max-width:640px){.cards{grid-template-columns:1fr}}
  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px}
  .card h2{margin:0;font-size:17px} .card p{margin:0;color:var(--dim);font-size:14px;flex:1} .card .n{font-size:13px;color:var(--text);line-height:1.5} .card .n b{color:var(--green)}
  .card button{width:100%;padding:13px;font-size:16px}
