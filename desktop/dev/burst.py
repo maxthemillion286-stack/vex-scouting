@@ -46,10 +46,10 @@ rec, why, _ = T.track_match(v, FakeEyes(v), job, 0, 300, False, {}, None, 0, Non
 check('tracked', rec is not None, why)
 ts = [fr[0] / 10 for fr in rec['f']]
 rate = lambda a, b: sum(1 for t in ts if a <= t < b) / (b - a)
-check('the usual six looks a second away from key moments', 5.5 <= rate(10, 35) <= 6.5, '%.1f' % rate(10, 35))
+check('the usual looks a second away from key moments', T.LOOKS_PER_SEC - 0.3 <= rate(10, 35) <= T.LOOKS_PER_SEC + 1.0, '%.1f' % rate(10, 35))
 check('about twice as many while robots touch', rate(41, 49) >= 9.5, '%.1f' % rate(41, 49))
-check('never fewer than usual anywhere', all(rate(a, a + 2) >= 5.5 for a in range(2, 140, 2)), str([round(rate(a, a + 2), 1) for a in range(2, 140, 10)]))
-check('back to usual after', 5.5 <= rate(53, 80) <= 6.5, '%.1f' % rate(53, 80))
+check('never fewer than usual anywhere', all(rate(a, a + 2) >= T.LOOKS_PER_SEC - 0.3 for a in range(2, 140, 2)), str([round(rate(a, a + 2), 1) for a in range(2, 140, 10)]))
+check('back to usual after', T.LOOKS_PER_SEC - 0.3 <= rate(53, 80) <= T.LOOKS_PER_SEC + 1.0, '%.1f' % rate(53, 80))
 
 # Over the website's ceiling: the extra looks go first.
 T.WINDOW_SAVE = T.WINDOW

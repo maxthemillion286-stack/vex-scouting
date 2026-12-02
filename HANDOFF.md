@@ -5,7 +5,7 @@ with no memory of the sessions that produced it. Read this before changing
 anything in the Jumper or `api/proxy.js`; several of the bugs below were fixed,
 regressed, and fixed again because the reasoning wasn't written down.
 
-Current release: **v206**. Everything green: 143 test files.
+Current release: **v207**. Everything green: 144 test files.
 
 **Since v132 the page is edited in `src/index.html` and `index.html` is BUILT** (`node tools/build.mjs`, needs `npm install`). Never edit `index.html` by hand; t122 fails if it is not exactly what the source builds. `APP_BUILD` lives in `src/index.html`. (The `v19` in §8's
 example output is an example; the number in the three files is what counts.)
@@ -2972,6 +2972,16 @@ on 2026-11-16 mentioned a 10-point autonomous bonus for qualification matches,
 so `VT_PTS_AUTO` may be 2 high — negligible against match totals, but check.
 Matches tracked before v115 have no pins and cannot be checked without being
 tracked again.
+
+**v207 (app 2.63) — faster tracking.** "why does it take so long… multiple
+hours" / "anything you can optimize". LOOKS_PER_SEC 6 → 4 in calm stretches
+(step rounded down so never fewer; key moments still BURST_PER_SEC 12).
+Vision model on a budget: each answer's seconds go in data/vlm_speed.json
+(shared by workers); `trim_shots` asks only VLM_BUDGET 40 s worth a match
+(≥1, spread), none when the plates settled it and an answer takes >15 s.
+The job bar shows "about N a match · done about HH:MM" after 3 matches
+(`eta`), and "so far the time went to" every ~10 matches. Checks:
+desktop/dev/budget.py (7), burst.py updated, t185.
 
 **v206 (app 2.62) — a look over everything.** "hunt for bugs… stuff isnt
 perfectly aligned… clean up and optimize". New dev tool tests/ui_shots.mjs

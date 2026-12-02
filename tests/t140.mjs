@@ -8,7 +8,7 @@ let pass = 0, fail = 0;
 const ok = (name, cond, detail) => { if (cond) { pass++; console.log('  ok   ' + name); } else { fail++; console.log('  FAIL ' + name + (detail ? '\n         ' + detail : '')); } };
 const app = fs.readFileSync('../desktop/vex_trainer.py', 'utf8'), src = fs.readFileSync('../src/index.html', 'utf8');
 console.log('t140 — v151');
-ok('the usual rate stays the least', /LOOKS_PER_SEC = 6 [^\n]*never fewer/.test(app) && /now_step = burst_step if t < burst_until else step/.test(app));
+ok('the usual rate stays the least', /LOOKS_PER_SEC = [46] /.test(app) && /never fewer than LOOKS_PER_SEC/.test(app) && /now_step = burst_step if t < burst_until else step/.test(app));
 ok('twice as often at a goal or with robots touching, for 1.5 s after', /BURST_PER_SEC, BURST_HOLD = 12, 1\.5/.test(app) && /def key_moment\(boxes, goals\):/.test(app) && /if not away and key_moment\(boxes, goal_boxes\):/.test(app));
 ok('goals are where the camera now puts them', /cur_quad, cur_placed, spots, goal_boxes = nq,/.test(app));
 ok('at the website\'s ceiling the extra looks go first', /extra\.add\(len\(rec\['f'\]\)\)/.test(app) && /the website's ceiling: extra looks go first, evenly/.test(app));
