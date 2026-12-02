@@ -26,7 +26,7 @@ import urllib.request, urllib.error, urllib.parse
 from concurrent.futures import ProcessPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = '2.62'
+VERSION = '2.63'
 INTERACTIVE = True                # False when a button started this, not a person at the console
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIRS = {k: os.path.join(HERE, k) for k in ('models', 'videos', 'data', 'build')}
@@ -37,8 +37,9 @@ DEFAULT_SITE = 'https://vex-scouting-by-max.vercel.app'
 SIZE = 640
 CONF, IOU = 0.45, 0.5            # the website's VT_CONF, VT_IOU
 PROPOSE = 0.25                   # boxes this sure are kept as suggestions for review
-LOOKS_PER_SEC = 6                # looks per second of VIDEO (the website manages about 3); never fewer
-BURST_PER_SEC, BURST_HOLD = 12, 1.5   # at a goal or robots touching: twice as often, for 1.5 s after
+LOOKS_PER_SEC = 4                # looks per second of VIDEO when nothing is happening (v2.63: was 6; "anything you can optimize"):
+                                 # the moments that decide things (a robot at a goal, two touching) still get BURST_PER_SEC
+BURST_PER_SEC, BURST_HOLD = 12, 1.5   # at a goal or robots touching: three times as often, for 1.5 s after
 LEAD, WINDOW, WINDOW_WIDE = 3, 150, 330
 GIVE_UP_SEC, MIN_FRAMES = 25, 30
 LOOKALIKE = ['0ODQ', '1IL', '8B', '5S', '2Z', '6G']
@@ -1575,7 +1576,7 @@ def track_match(video, eyes, job, shift=0, spacing=300, harvest=True, learn=None
     four = [(job['red'] + ['', ''])[0], (job['red'] + ['', ''])[1], (job['blue'] + ['', ''])[0], (job['blue'] + ['', ''])[1]]
     off0 = job['off']
     off = max(0, off0 + shift)
-    step = max(1, int(round(video.fps / LOOKS_PER_SEC)))
+    step = max(1, int(video.fps / LOOKS_PER_SEC + 1e-9))     # rounded down: never fewer than LOOKS_PER_SEC
     reads = 2 if eyes.backend != 'CPU' else 1
     wide, tried_find = False, False
 
@@ -2162,22 +2163,62 @@ def think_ask(cfg, jpeg, four, n):
         _THINK['failed'] += 1
         return None
 
+# ── The vision model on a budget (v2.63) ───────────────────────────────────
+# "why does it take so long to watch a match… multiple hours". On a computer
+# whose graphics card the model cannot use, one picture can take a minute or
+# more, and every worker's pictures wait for the one model: six a match made
+# an event take many hours. How long its answers take is kept (all workers
+# share the file), and each match asks only as many pictures as fit in
+# VLM_BUDGET seconds; none at all when the plates already settled who is who
+# and it is slow.
+VLM_BUDGET = 40
+
+def vlm_speed_file():
+    return os.path.join(DIRS['data'], 'vlm_speed.json')
+
+def vlm_speed_note(sec):
+    try:
+        try:
+            with open(vlm_speed_file()) as f:
+                last = json.load(f)
+        except Exception:
+            last = []
+        last = (last + [round(float(sec), 1)])[-20:]
+        with open(vlm_speed_file(), 'w') as f:
+            json.dump(last, f)
+    except Exception:
+        pass
+
+def vlm_speed():
+    """Seconds an answer usually takes (the middle of the last 20), or None."""
+    try:
+        with open(vlm_speed_file()) as f:
+            last = [float(x) for x in json.load(f)]
+        return sorted(last)[len(last) // 2] if len(last) >= 3 else None
+    except Exception:
+        return None
+
 def trim_shots(rec, shots):
     """The vision model is the slowest thing in a match (seconds a picture,
     and one model for every worker). Where the plates already say who each of
     the four robots is (two reads or more each), it is asked about two
     pictures, for what the robots are doing; otherwise about all of them, as
     its reading of numbers is what tells the robots apart (v2.46)."""
-    if len(shots) <= 2:
-        return shots
+    sp = vlm_speed()
+    fit = len(shots) if not sp else max(1, int(VLM_BUDGET // max(1.0, sp)))
     reads = [0, 0, 0, 0, 0]
     for fr in rec.get('f', []):
         for i in range(fr[1]):
             who = fr[2 + 10 * i + 9] if len(fr) > 2 + 10 * i + 9 else 0
             if who and 1 <= who <= 4:
                 reads[who] += 1
-    if min(reads[1:]) >= 2:
-        return [shots[0], shots[len(shots) // 2]]
+    settled = min(reads[1:]) >= 2
+    if settled and sp and sp > 15:
+        return []                                  # slow, and nothing for it to settle (v2.63)
+    if settled and len(shots) > 2:
+        shots = [shots[0], shots[len(shots) // 2]]
+    if len(shots) > fit:                           # evenly spread through the match
+        shots = [shots[int(i * len(shots) / fit)] for i in range(fit)]
     return shots
 
 def think_match(rec, shots, job, cfg):
@@ -2191,7 +2232,9 @@ def think_match(rec, shots, job, cfg):
     for fr, jpeg, n in shots:
         if id(fr) not in alive or _THINK['failed'] >= 3:   # dropped when the recording was thinned; or the model is not answering
             continue
+        _ts = time.time()
         got = think_ask(cfg, jpeg, four, n)
+        vlm_speed_note(time.time() - _ts)
         if not got:
             continue
         asked += 1
@@ -3614,7 +3657,21 @@ def do_jobs(cfg):
     mgr = multiprocessing.Manager()
     share = mgr.dict()
     _PROG['all'] = ('Tracking matches', 0, left)
+    run_t0 = time.time()
+
+    def eta():
+        """' · about N min a match · done about HH:MM' once three matches are done (v2.63)."""
+        try:
+            if done < 3 or done >= left:
+                return ''
+        except NameError:                          # before the first match is handed out
+            return ''
+        per = (time.time() - run_t0) / max(1e-9, done_all)
+        rest = per * (left - done_all)
+        return ' · about %s a match · done about %s' % (('%d min' % round(per * workers / 60)) if per * workers >= 90 else ('%d s' % round(per * workers)), time.strftime('%H:%M', time.localtime(time.time() + rest)))
+
     def job_bar(sub=''):
+        sub = (sub + eta()) if sub else eta().lstrip(' ·')
         _PROG['all'] = ('Tracking matches', done_all, left)
         dl = _PROG.get('dl') or ''
         progress('Tracking matches', done_all, left, sub=' · '.join(x for x in (sub, ('next video: ' + dl) if dl and _PROG['hold'] else dl) if x))
@@ -3666,6 +3723,9 @@ def do_jobs(cfg):
                     spent_all[k] = spent_all.get(k, 0.0) + v
                 say('  %3d/%d  %-22s %s' % (done, left, str(res['name'])[:22],
                     ('saved · %d looks · %d plates · %d pin sightings · clock %d%s · %.0fs' % (res['looks'], res['plates'], res.get('pins', 0), res['clock'], (' · vision model: %d robot looks' % res['think']) if cfg.get('_think_ok') else '', res['sec']) + cam_note(res.get('cam'))) if res['ok'] else 'not saved: ' + res['why']))
+            if results and done >= 5 and done % 10 < len(results) and spent_all:
+                tot_ = sum(spent_all.values()) or 1
+                say('  so far the time went to: ' + ', '.join('%s %d%%' % (k, round(100 * v / tot_)) for k, v in sorted(spent_all.items(), key=lambda kv: -kv[1]) if v / tot_ >= 0.05) + '.')
             if V['chunks'] == 0:
                 say('  video %s finished.' % vid)
                 path = V['path']
