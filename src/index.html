@@ -3108,6 +3108,9 @@
       <button class="set-link" id="vtPassForgetBtn" onclick="vtPassForget()" hidden>Remove the admin key from this device</button>
       <p class="set-p" style="margin-top:14px"><strong>Teach the robot finder.</strong> The desktop app sends the frames it was least sure of here, so they can be corrected on any device, a phone included. What you correct goes back to the app for training.</p>
       <div><button class="btn btn-secondary" onclick="vtReviewOpen()">Review frames</button></div>
+      <!-- v208: "is there pcs on the cloud i can train on" -->
+      <p class="set-p" style="margin-top:14px"><strong>Track on a free cloud computer.</strong> Kaggle lends a graphics card for up to 12 hours at a time, free, and it does what the desktop app does with the matches the website asked for, scouting first. Download the notebook, then on kaggle.com: Create, Import Notebook. Its first page says the rest. YouTube sometimes refuses cloud computers; the notebook checks that first.</p>
+      <div><a class="btn btn-secondary" href="/cloud/VEX_Tracker_Cloud.ipynb" download>Download the cloud notebook</a></div>
     </div>
     <div class="set-group">
       <h3 class="set-h">Color theme</h3>
@@ -3732,7 +3735,7 @@ function rwMergePublished(eid, local) {
 // One release number across index.html, proxy.js and sw.js, so the debug page
 // can prove all three are the versions you just deployed. Bump all three
 // together; a mismatch means one of the files didn't land.
-const APP_BUILD = 'v207';
+const APP_BUILD = 'v208';
 
 const vsDebug = {
   errors: [],        // last few failed API calls
@@ -8683,7 +8686,9 @@ async function vtHistoryPlan(eventId) {
       }
     } catch (e) {}
   });
-  return { want, events: [...byEvent.values()].sort((a, b) => b.n - a.n || String(b.start).localeCompare(String(a.start))) };
+  // v208: newest events first ("watch the most recent matches first so we
+  // get the latest and most accurate data"); among a day's, the most of these teams.
+  return { want, events: [...byEvent.values()].sort((a, b) => String(b.start).localeCompare(String(a.start)) || b.n - a.n) };
 }
 async function vtFeedHistory(run, eventId) {
   vtSay('Finding the earlier events these teams played…');
@@ -9332,7 +9337,7 @@ async function vtScoreFill(ev, ctx) {
 //     exactly as for matches it watched itself: vtAppImport.
 function vtJobClean(m) {
   const j = { id: String(m.id), name: String(m.name || '').replace(/[^A-Za-z0-9 #.,()\/-]/g, '').slice(0, 60), vid: String(m.vid), off: Math.max(0, Math.round(m.off)), red: m.red.slice(0, 4), blue: m.blue.slice(0, 4) };
-  for (const k of ['round', 'num', 't']) if (Number.isFinite(m[k])) j[k] = m[k];
+  for (const k of ['round', 'num', 't', 'pri']) if (Number.isFinite(m[k])) j[k] = m[k];
   if (Number.isFinite(m.redScore ?? m.rs)) j.rs = m.redScore ?? m.rs;
   if (Number.isFinite(m.blueScore ?? m.bs)) j.bs = m.blueScore ?? m.bs;
   return j;
@@ -9363,7 +9368,8 @@ async function vtJobsSend(mode) {
           vsNav.mute = true;
           try { await rewatchSelectEvent(e.id); } finally { vsNav.mute = false; }
           const c = window._rwCtx;
-          const list = (c && String(c.eventId) === String(e.id) ? vtQueueFrom(c) : []).filter(m => m.red.concat(m.blue).some(n => plan.want.has(n)));
+          // v208: scouting a coming competition goes first in the app (pri), newest first.
+          const list = (c && String(c.eventId) === String(e.id) ? vtQueueFrom(c) : []).filter(m => m.red.concat(m.blue).some(n => plan.want.has(n))).map(m => ({ ...m, pri: 1 }));
           if (!list.length) { noVideo++; continue; }
           if (await post(e.id, list)) { sent += list.length; events++; }
         } catch (err) { noVideo++; }
@@ -9651,7 +9657,7 @@ async function vtRender(note) {
   const main = vtPass()
     ? `<div class="rw-hint">The desktop app watches the matches and the numbers show up here by themselves.</div>
       <div class="rw-playall">${hasHere ? `<button class="btn btn-primary" onclick="vtJobsSend('here')">Send ${who} to the app</button>` : ''}
-        ${ctx.team ? '' : `<button class="btn ${hasHere ? 'btn-secondary' : 'btn-primary'}" onclick="vtJobsSend('history')">Send these teams' earlier matches to the app</button>`}</div>
+        ${ctx.team ? '' : `<button class="btn ${hasHere ? 'btn-secondary' : 'btn-primary'}" onclick="vtJobsSend('history')">Scout these teams: their earlier matches, newest first</button>`}</div>
       ${!hasHere && !ctx.team ? `<div class="vt-note">No played matches with video here yet: their earlier matches get you ready for this event.</div>` : ''}`
     : `<div class="rw-hint">To have the desktop app watch matches, save the admin key on this device: <button class="set-link" onclick="switchTab('settings')">open Settings</button>, type it under Admin key and press Save.</div>`;
   const P = vtParallel();

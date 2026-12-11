@@ -26,7 +26,7 @@ import urllib.request, urllib.error, urllib.parse
 from concurrent.futures import ProcessPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = '2.63'
+VERSION = '2.64'
 INTERACTIVE = True                # False when a button started this, not a person at the console
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIRS = {k: os.path.join(HERE, k) for k in ('models', 'videos', 'data', 'build')}
@@ -76,6 +76,19 @@ def progress(stage='', done=0, total=0, wait=0, minor=False, sub=''):
 def jround(v):
     """JavaScript's Math.round: halves go up."""
     return int(math.floor(v + 0.5))
+
+_CUDA = []
+def cuda_libs(ort):
+    """On Linux with onnxruntime-gpu (the cloud notebook, v2.64): load the CUDA
+    and cuDNN libraries pip installed, so the graphics card is used."""
+    if _CUDA or os.name == 'nt':
+        return
+    _CUDA.append(1)
+    try:
+        if 'CUDAExecutionProvider' in ort.get_available_providers() and hasattr(ort, 'preload_dlls'):
+            ort.preload_dlls()
+    except Exception:
+        pass
 
 def load_config():
     cfg = {'site': DEFAULT_SITE, 'key': '', 'workers': 4, 'keep_videos': False, 'files': {}, 'hw_decode': True}
@@ -716,6 +729,7 @@ class Eyes:
         import numpy as np, onnxruntime as ort
         self.np, self.ort = np, ort
         have = ort.get_available_providers()
+        cuda_libs(ort)
         prov = [p for p in ('DmlExecutionProvider', 'CUDAExecutionProvider') if p in have] + ['CPUExecutionProvider']
         so = ort.SessionOptions()
         so.log_severity_level = 3
@@ -3257,16 +3271,21 @@ def ensure_downloader():
     except ImportError:
         say('  setting up the downloader (once)…')
         pip('-U', 'yt-dlp[default]')
-    if not shutil.which('deno') and os.name == 'nt':
+    # v2.64: on Linux too (the cloud notebook runs there).
+    if not shutil.which('deno') and (os.name == 'nt' or sys.platform.startswith('linux')):
         try:
             import zipfile
             say('  getting the JavaScript runtime the downloader needs (once, about 40 MB)…')
             z = os.path.join(tools, 'deno.zip')
-            req = urllib.request.Request('https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip', headers={'User-Agent': 'vex-trainer/' + VERSION})
+            build = 'deno-x86_64-pc-windows-msvc.zip' if os.name == 'nt' else 'deno-x86_64-unknown-linux-gnu.zip'
+            exe = 'deno.exe' if os.name == 'nt' else 'deno'
+            req = urllib.request.Request('https://github.com/denoland/deno/releases/latest/download/' + build, headers={'User-Agent': 'vex-trainer/' + VERSION})
             with urllib.request.urlopen(req, timeout=120) as r, open(z, 'wb') as f:
                 shutil.copyfileobj(r, f)
             with zipfile.ZipFile(z) as zf:
-                zf.extract('deno.exe', tools)
+                zf.extract(exe, tools)
+            if os.name != 'nt':
+                os.chmod(os.path.join(tools, exe), 0o755)
             os.remove(z)
         except Exception as e:
             say('  could not get it (%s); downloading the slower way.' % str(e)[:100])
@@ -3565,6 +3584,10 @@ def finish_events(site, per_ev, tries):
                 pass
 
 # ── menu: track what the website asked for ──────────────────────────────────
+def job_order(todo):
+    """{vid: [(ev, job)]} → [(vid, [(ev, job)])]: scouting (pri) first, then newest matches first (v2.64)."""
+    return sorted(todo.items(), key=lambda kv: (-max(int(j.get('pri') or 0) for _, j in kv[1]), -max(float(j.get('t') or 0) for _, j in kv[1]), -len(kv[1])))
+
 def do_jobs(cfg):
     site = Site(cfg)
     if not need_key(cfg, site):
@@ -3573,7 +3596,7 @@ def do_jobs(cfg):
     events = r.get('events') or []
     if not events:
         say('\nThe website has not asked for anything. On the website, open an event in the Jumper, and in the\n'
-            'Robot tracker box press "Send this event to the app" or "Send these teams\' earlier matches to the app".')
+            'Robot tracker box press "Send this event to the app" or "Scout these teams".')
         return
     todo = {}                                         # vid → [(ev, job)]
     asked = done_already = 0
@@ -3621,7 +3644,15 @@ def do_jobs(cfg):
     # The next video is fetched while this one is being tracked: downloading
     # uses the network and tracking the processor and graphics card, so neither
     # waits for the other.
-    order = sorted(todo.items(), key=lambda kv: -len(kv[1]))
+    # v2.64: "make scouting priority, make it watch the most recent matches
+    # first so we get the latest and most accurate data". Videos with matches
+    # sent to scout a coming competition (pri) go first; among them, and then
+    # among the rest, the newest matches first. Within one video matches stay
+    # in order: each is found in the stream from the one before.
+    order = job_order(todo)
+    n_pri = sum(1 for _, pairs_ in order for _, j in pairs_ if j.get('pri'))
+    if n_pri:
+        say('Scouting first: %d matches of the teams at a coming competition, newest first; then the rest, newest first.' % n_pri)
     fetched = {}
     def windows_of(vid):
         # Each match with room either side: the Jumper's place for it can be a minute or two out.

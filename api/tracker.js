@@ -206,7 +206,8 @@ export function validLearn(L) {
 export function validJob(j) {
   if (!j || typeof j !== 'object' || Array.isArray(j)) return 'bad job';
   const num = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e14;
-  for (const k of Object.keys(j)) if (!['id', 'name', 'round', 'num', 'vid', 'off', 'red', 'blue', 'rs', 'bs', 't'].includes(k)) return 'unknown field';
+  for (const k of Object.keys(j)) if (!['id', 'name', 'round', 'num', 'vid', 'off', 'red', 'blue', 'rs', 'bs', 't', 'pri'].includes(k)) return 'unknown field';
+  if (j.pri != null && !(Number.isInteger(j.pri) && j.pri >= 0 && j.pri <= 9)) return 'bad pri';   // v208: scouting goes first
   if (!digits(j.id) || typeof j.vid !== 'string' || !/^[A-Za-z0-9_-]{6,20}$/.test(j.vid) || !num(j.off) || j.off < 0) return 'bad job';
   if (typeof j.name !== 'string' || j.name.length > 60 || !/^[A-Za-z0-9 #.,()\/-]*$/.test(j.name)) return 'bad name';
   for (const k of ['round', 'num', 'rs', 'bs', 't']) if (j[k] != null && !num(j[k])) return 'bad ' + k;
