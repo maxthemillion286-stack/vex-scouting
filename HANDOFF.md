@@ -5,7 +5,7 @@ with no memory of the sessions that produced it. Read this before changing
 anything in the Jumper or `api/proxy.js`; several of the bugs below were fixed,
 regressed, and fixed again because the reasoning wasn't written down.
 
-Current release: **v207**. Everything green: 144 test files.
+Current release: **v208**. Everything green: 144 test files.
 
 **Since v132 the page is edited in `src/index.html` and `index.html` is BUILT** (`node tools/build.mjs`, needs `npm install`). Never edit `index.html` by hand; t122 fails if it is not exactly what the source builds. `APP_BUILD` lives in `src/index.html`. (The `v19` in §8's
 example output is an example; the number in the three files is what counts.)
@@ -2972,6 +2972,20 @@ on 2026-11-16 mentioned a 10-point autonomous bonus for qualification matches,
 so `VT_PTS_AUTO` may be 2 high — negligible against match totals, but check.
 Matches tracked before v115 have no pins and cannot be checked without being
 tracked again.
+
+**v208 (app 2.64) — scouting first, newest first; a cloud notebook.**
+"make scouting priority, make it watch the most recent matches first" and
+"is there pcs on the cloud". Website: history mode ("Scout these teams…",
+was "Send these teams' earlier matches") marks jobs `pri: 1`; `vtJobClean`
+keeps pri; server `validJob` allows pri 0–9; `vtHistoryPlan` newest events
+first. App: `job_order` — videos with pri first, then newest match `t`
+(matches within a video keep their order). Cloud: cloud/VEX_Tracker_Cloud.ipynb
+(written by tools/make_cloud_notebook.py), linked in Settings: Kaggle/Colab,
+key from the notebook's secret VEX_ADMIN_KEY only, checks YouTube downloads
+first (cloud addresses get "confirm you're not a bot"), runs
+`--track --once` with think off. App on Linux: deno for linux, and
+`cuda_libs` → `ort.preload_dlls()` for onnxruntime-gpu. Checks:
+desktop/dev/order.py (3), t186.
 
 **v207 (app 2.63) — faster tracking.** "why does it take so long… multiple
 hours" / "anything you can optimize". LOOKS_PER_SEC 6 → 4 in calm stretches
