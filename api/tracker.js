@@ -35,6 +35,7 @@
 //   TRACKER_PASSCODE                               (made up by the site owner)
 
 import crypto from 'crypto';
+import zlib from 'zlib';
 
 export const config = { maxDuration: 15 };
 
@@ -75,6 +76,20 @@ async function redis(E, commands) {
   if (!Array.isArray(out)) throw new Error('storage answered something unexpected');
   for (const o of out) if (o && o.error) throw new Error('storage: ' + String(o.error).slice(0, 120));
   return out.map(o => o && o.result);
+}
+
+// ── Recordings kept compressed (v214) ─────────────────────────────────────
+// Reported: the database "says im almost out" of its 250 MB. A recording is
+// mostly long lists of whole numbers in JSON, which squeeze several times
+// over. Stored as 'z:' + base64 of raw deflate; read back either way, so
+// recordings saved before stay readable until they are squeezed too.
+export function packRec(text) {
+  const z = 'z:' + zlib.deflateRawSync(Buffer.from(text, 'utf8'), { level: 9 }).toString('base64');
+  return z.length < text.length ? z : text;
+}
+export function unpackRec(raw) {
+  if (typeof raw !== 'string' || !raw.startsWith('z:')) return raw;
+  return zlib.inflateRawSync(Buffer.from(raw.slice(2), 'base64')).toString('utf8');
 }
 
 // A record is numbers and short strings in a known shape. Anything else is
@@ -373,7 +388,7 @@ export default async function handler(req, res) {
         const [raw] = await redis(E, [['GET', `vt:m:${ev}:${id}`]]);
         if (!raw) return res.status(404).json({ error: 'not tracked' });
         let rec = null;
-        try { rec = JSON.parse(raw); } catch (e) {}
+        try { rec = JSON.parse(unpackRec(raw)); } catch (e) {}
         return res.status(200).json({ rec });
       }
       if (q.pending !== undefined) {
@@ -446,15 +461,35 @@ export default async function handler(req, res) {
         if (!wev || !wid || !ints.every(v => Number.isInteger(v) && v > -100000 && v < 100000)) return res.status(400).json({ error: 'bad answer' });
         const [text] = await redis(E, [['GET', `vt:m:${wev}:${wid}`]]);
         if (!text) return res.status(404).json({ error: 'no such match' });
-        const rec = JSON.parse(text);
+        const rec = JSON.parse(unpackRec(text));
         const wq = Array.isArray(rec.wq) ? rec.wq : [];
         for (let i = 0; i + 2 < wq.length; i += 3) if (wq[i] === ints[0]) { wq.splice(i, 3); break; }
         rec.wq = wq.concat(ints).slice(-300);
         rec.wqt = Date.now();
-        const key = `${wev}:${wid}`, cmds = [['SET', `vt:m:${wev}:${wid}`, JSON.stringify(rec)], ['HDEL', `vt:s:${wev}`, wid], ['HSET', 'vt:redo', key, String(rec.wqt)]];
+        const key = `${wev}:${wid}`, cmds = [['SET', `vt:m:${wev}:${wid}`, packRec(JSON.stringify(rec))], ['HDEL', `vt:s:${wev}`, wid], ['HSET', 'vt:redo', key, String(rec.wqt)]];
         for (const t of (rec.red || []).concat(rec.blue || [])) if (teamKey(t)) cmds.push(['HDEL', `vt:team:${teamKey(t)}`, key]);
         await redis(E, cmds);
         return res.status(200).json({ ok: true, wqt: rec.wqt });
+      }
+      if (body.compact !== undefined) {
+        // v214: squeeze recordings saved before (a page of them a call; the
+        // website calls again with the cursor until it comes back '0').
+        const cursor = /^\d{1,20}$/.test(String(body.compact && body.compact.cursor)) ? String(body.compact.cursor) : '0';
+        const [page] = await redis(E, [['SCAN', cursor, 'MATCH', 'vt:m:*', 'COUNT', '40']]);
+        const next = String((page && page[0]) || '0'), keys = (page && page[1]) || [];
+        let packed = 0, before = 0, after = 0;
+        if (keys.length) {
+          const vals = await redis(E, keys.map(k => ['GET', k]));
+          const sets = [];
+          keys.forEach((k, i) => {
+            const v = vals[i];
+            if (typeof v !== 'string' || v.startsWith('z:')) return;
+            const z = packRec(v);
+            if (z.length < v.length) { sets.push(['SET', k, z]); packed++; before += v.length; after += z.length; }
+          });
+          if (sets.length) await redis(E, sets);
+        }
+        return res.status(200).json({ ok: true, next, done: next === '0', seen: keys.length, packed, saved: before - after });
       }
       if (body.calib !== undefined) {
         // v198: one event's counts corrected to a team's real numbers.
@@ -523,7 +558,7 @@ export default async function handler(req, res) {
         if (bad) return res.status(400).json({ error: bad });
         const text = JSON.stringify(body.rec);
         if (text.length > MAX_REC_BYTES) return res.status(413).json({ error: 'record too large' });
-        cmds.push(['SET', `vt:m:${ev}:${id}`, text], ['SADD', `vt:ev:${ev}`, id]);
+        cmds.push(['SET', `vt:m:${ev}:${id}`, packRec(text)], ['SADD', `vt:ev:${ev}`, id]);
         if (body.rec.v === 2) cmds.push(['SADD', `vt:ev2:${ev}`, id]);
         for (const t of (body.rec.red || []).concat(body.rec.blue || [])) if (teamKey(t)) cmds.push(['SADD', `vt:trec:${teamKey(t)}`, `${ev}:${id}`]);
       }
