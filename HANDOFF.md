@@ -5,7 +5,7 @@ with no memory of the sessions that produced it. Read this before changing
 anything in the Jumper or `api/proxy.js`; several of the bugs below were fixed,
 regressed, and fixed again because the reasoning wasn't written down.
 
-Current release: **v212**. Everything green: 148 test files.
+Current release: **v213**. Everything green: 149 test files.
 
 **Since v132 the page is edited in `src/index.html` and `index.html` is BUILT** (`node tools/build.mjs`, needs `npm install`). Never edit `index.html` by hand; t122 fails if it is not exactly what the source builds. `APP_BUILD` lives in `src/index.html`. (The `v19` in §8's
 example output is an example; the number in the three files is what counts.)
@@ -2972,6 +2972,15 @@ on 2026-11-16 mentioned a 10-point autonomous bonus for qualification matches,
 so `VT_PTS_AUTO` may be 2 high — negligible against match totals, but check.
 Matches tracked before v115 have no pins and cannot be checked without being
 tracked again.
+
+**v213 (app 2.69) — "seems to be stuck".** The bar stayed at "0 of 38"
+(share-based done_all 0 while results came in) and then nothing: `eta()`
+divided by max(1e-9, done_all) → a date Windows' localtime cannot take → the
+exception left the run's loop and `finally: pool.shutdown(wait=True)` waited
+silently. eta uses max(done_all, done), caps the wait, cannot throw;
+done_all ≥ done; job_bar errors are swallowed; the loop logs any error and
+cancels. Also "bad score": sc/gs/cr times before the match start are < 0
+(server now > -100000); REC_EXTRAS covers every optional part. Check: t191.
 
 **v212 (app 2.68) — useless vision model, 403s.** After v211 matches took
 ~40 s, but "vision model 52%" with "0 robot looks" every match, and a stream
