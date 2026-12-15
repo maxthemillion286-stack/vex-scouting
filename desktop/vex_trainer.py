@@ -26,7 +26,7 @@ import urllib.request, urllib.error, urllib.parse
 from concurrent.futures import ProcessPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = '2.65'
+VERSION = '2.66'
 INTERACTIVE = True                # False when a button started this, not a person at the console
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIRS = {k: os.path.join(HERE, k) for k in ('models', 'videos', 'data', 'build')}
@@ -3124,11 +3124,31 @@ def make_follow(video, quad, t):
             pass
     return f
 
+STREAM_MISSES = 3
+SKIP_STREAM = 'skipped: this stream\'s other matches had no robots where the website placed them; fix the stream\'s match times in the Jumper and send it again'
+
+# v2.66: one bad part of a recording no longer loses the match. Reported:
+# "not saved: the website refused it: bad fingerprints". The part the
+# website names is left out and the rest is sent again.
+REC_EXTRAS = {'bad fingerprints': 'em', 'bad carried': 'cr', 'bad end read': 'ge', 'bad end pins': 'pe', 'bad answers': 'wq'}
+
+def post_rec(site, ev, job, rec):
+    r = site.post({'ev': str(ev), 'id': str(job['id']), 'rec': rec})
+    for _ in range(len(REC_EXTRAS)):
+        err = str((r or {}).get('error') or '')
+        key = REC_EXTRAS.get(err)
+        if (r and r.get('ok')) or not key or key not in rec:
+            break
+        rec.pop(key, None)
+        r = site.post({'ev': str(ev), 'id': str(job['id']), 'rec': rec})
+    return r
+
 def work_chunk(args):
     """One worker: a run of consecutive matches from one video."""
     global _EYES, _SHARE
     cfg, ev, path, jobs, spacing = args[:5]
     _SHARE = args[5] if len(args) > 5 else None
+    misses = args[6] if len(args) > 6 else None
     site = Site(cfg)
     if _EYES is None:
         _EYES = Eyes(quiet=True, threads=max(1, (os.cpu_count() or 8) // max(1, int(cfg.get('workers', 4)))))
@@ -3160,7 +3180,7 @@ def work_chunk(args):
                     except Exception:
                         pass
                     spent['vision model'] = time.perf_counter() - t0
-                r = site.post({'ev': str(ev), 'id': str(job['id']), 'rec': rec})
+                r = post_rec(site, ev, job, rec)
                 saved = bool(r and r.get('ok'))
                 if saved:
                     try:
@@ -3184,6 +3204,18 @@ def work_chunk(args):
     try:
         for job in jobs:
             t0 = time.time()
+            # v2.66: reported, a run where match after match of a stream ended
+            # "no robots there, and the match name could not be found on the
+            # stream", each costing minutes. The stream's match times are off
+            # (or it is the wrong stream), and every other match of it goes the
+            # same way: after STREAM_MISSES of them and none found, the rest are
+            # left for when its times are fixed, not tried (and not counted as tries).
+            if misses is not None:
+                m_ = misses.get(job['vid'], [0, 0])
+                if m_[0] >= STREAM_MISSES and m_[1] == 0:
+                    share_set(job.get('id'), 1.0)
+                    pending.append(behind.submit(finish, job, None, SKIP_STREAM, 0.0, video.hw, {}))
+                    continue
             try:
                 if job['vid'] not in quads:
                     fld = (site.get('?field=' + job['vid']) or {}).get('field') or {}
@@ -3211,6 +3243,16 @@ def work_chunk(args):
                 rec, why, shift = track_match(video, _EYES, job, shift, spacing, True, learn, quads[job['vid']], looks, follows.get(job['vid']))
             except Exception as e:
                 rec, why = None, 'error: ' + str(e)
+            if misses is not None:
+                try:
+                    m_ = list(misses.get(job['vid'], [0, 0]))
+                    if rec is not None:
+                        m_[1] += 1
+                    elif 'no robots there' in str(why):
+                        m_[0] += 1
+                    misses[job['vid']] = m_
+                except Exception:
+                    pass
             share_set(job.get('id'), 1.0)
             # Asking the vision model and sending the recording do not need the
             # video or the finder, so they go on behind while the next match is
@@ -3687,6 +3729,7 @@ def do_jobs(cfg):
     import multiprocessing
     mgr = multiprocessing.Manager()
     share = mgr.dict()
+    misses = mgr.dict()                               # v2.66: vid → [matches with no robots where placed, matches saved]
     _PROG['all'] = ('Tracking matches', 0, left)
     run_t0 = time.time()
 
@@ -3743,7 +3786,7 @@ def do_jobs(cfg):
                 results = []
             for res in results:
                 k_ = id_ev.get(str(res.get('id')))
-                if k_ and not res['ok']:
+                if k_ and not res['ok'] and not str(res.get('why', '')).startswith('skipped'):
                     tries[k_] = tries.get(k_, 0) + 1
                     job_tries(tries)
                 done += 1
@@ -3811,7 +3854,7 @@ def do_jobs(cfg):
                 # last), small enough that every worker gets some.
                 size = max(2, math.ceil(len(jobs) / workers))
                 for i in range(0, len(jobs), size):
-                    chunks.append((cfg, ev, path, jobs[i:i + size], sp, share))
+                    chunks.append((cfg, ev, path, jobs[i:i + size], sp, share, misses))
             vids[vid] = {'chunks': len(chunks), 'path': path}
             cur_sub[0] = 'Video %d of %d' % (n, len(order))
             job_bar(cur_sub[0])
@@ -6464,9 +6507,8 @@ class Job:
             self.tail = text[cut:] if text[cut:].startswith('@') else ''
             if self.tail:
                 text = text[:cut]
-            parts = text.split('\n')
-            if parts and parts[-1] == '':
-                parts.pop()                              # v2.65: the end of the last line, not a blank line
+            # v2.66: no blank lines at all (they doubled every line on Windows).
+            parts = [l for l in text.split('\n') if l.strip()]
             for line in parts:
                 if line.startswith('@@P '):
                     self.note(line[4:])
