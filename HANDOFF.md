@@ -5,7 +5,7 @@ with no memory of the sessions that produced it. Read this before changing
 anything in the Jumper or `api/proxy.js`; several of the bugs below were fixed,
 regressed, and fixed again because the reasoning wasn't written down.
 
-Current release: **v213**. Everything green: 149 test files.
+Current release: **v214**. Everything green: 150 test files.
 
 **Since v132 the page is edited in `src/index.html` and `index.html` is BUILT** (`node tools/build.mjs`, needs `npm install`). Never edit `index.html` by hand; t122 fails if it is not exactly what the source builds. `APP_BUILD` lives in `src/index.html`. (The `v19` in §8's
 example output is an example; the number in the three files is what counts.)
@@ -2972,6 +2972,12 @@ on 2026-11-16 mentioned a 10-point autonomous bonus for qualification matches,
 so `VT_PTS_AUTO` may be 2 high — negligible against match totals, but check.
 Matches tracked before v115 have no pins and cannot be checked without being
 tracked again.
+
+**v214 — recordings compressed.** Upstash's 250 MB storage was nearly full.
+vt:m:* are stored as 'z:' + base64(raw deflate) (`packRec`, ~4× smaller;
+kept as JSON if not smaller); `unpackRec` reads either. POST {passcode,
+compact: {cursor}} squeezes a SCAN page (40) of older ones; Settings →
+"Free up database space" (`vtCompact`) loops to the end. Check: t192.
 
 **v213 (app 2.69) — "seems to be stuck".** The bar stayed at "0 of 38"
 (share-based done_all 0 while results came in) and then nothing: `eta()`
