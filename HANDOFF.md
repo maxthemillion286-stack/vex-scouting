@@ -5,7 +5,7 @@ with no memory of the sessions that produced it. Read this before changing
 anything in the Jumper or `api/proxy.js`; several of the bugs below were fixed,
 regressed, and fixed again because the reasoning wasn't written down.
 
-Current release: **v209**. Everything green: 145 test files.
+Current release: **v210**. Everything green: 146 test files.
 
 **Since v132 the page is edited in `src/index.html` and `index.html` is BUILT** (`node tools/build.mjs`, needs `npm install`). Never edit `index.html` by hand; t122 fails if it is not exactly what the source builds. `APP_BUILD` lives in `src/index.html`. (The `v19` in §8's
 example output is an example; the number in the three files is what counts.)
@@ -2972,6 +2972,16 @@ on 2026-11-16 mentioned a 10-point autonomous bonus for qualification matches,
 so `VT_PTS_AUTO` may be 2 high — negligible against match totals, but check.
 Matches tracked before v115 have no pins and cannot be checked without being
 tracked again.
+
+**v210 (app 2.66) — lost and wasted matches.** From the first readable log:
+"not saved: the website refused it: bad fingerprints" — em's box corners
+(marked-picture coordinates) can be below -100; server now allows > -100000,
+and the app's `post_rec` drops a part the website names (REC_EXTRAS) and
+sends the rest. Match after match of one stream "no robots there, and the
+match name could not be found": workers share `misses` (vid → [no-robot
+fails, saved]); after STREAM_MISSES 3 with none saved the rest of that stream
+is skipped (SKIP_STREAM, not counted as tries). Details drops every blank
+line. Checks: desktop/dev/skip.py (4), t188.
 
 **v209 (app 2.65) — the Details log was blank.** `Job.add` split on '\n'
 and kept the empty piece after each chunk's last newline, so every @@P

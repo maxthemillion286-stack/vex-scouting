@@ -106,7 +106,7 @@ export function validRec(rec) {
   // …and the colours' looks of those seconds, packed as pins are.
   if (rec.pe != null && !(Array.isArray(rec.pe) && rec.pe.length <= 10000 && rec.pe.every(v => Number.isInteger(v) && v > -100000 && v < 10000000))) return 'bad end pins';
   // Robots' fingerprints (v169): [tenths, box x, box y, 24 numbers −100..100] a robot a look.
-  if (rec.em != null && !(Array.isArray(rec.em) && rec.em.length <= 27 * 400 && rec.em.length % 27 === 0 && rec.em.every(v => Number.isInteger(v) && v >= -100 && v < 100000))) return 'bad fingerprints';
+  if (rec.em != null && !(Array.isArray(rec.em) && rec.em.length <= 27 * 400 && rec.em.length % 27 === 0 && rec.em.every(v => Number.isInteger(v) && v > -100000 && v < 100000))) return 'bad fingerprints';   // v210: a box's corner can be well left of or above the marked picture
   // The stream's own score as read (v152): [tenths, red, blue] a look, -1 unreadable. A check, never the truth.
   if (rec.sc != null && !(Array.isArray(rec.sc) && rec.sc.length <= 1200 && rec.sc.length % 3 === 0 && rec.sc.every(v => Number.isInteger(v) && v >= -1 && v < 100000))) return 'bad score';
   // The finder's threshold when it was recorded (v150): boxes below it are unsure ones.
