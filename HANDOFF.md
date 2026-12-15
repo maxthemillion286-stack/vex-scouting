@@ -5,7 +5,7 @@ with no memory of the sessions that produced it. Read this before changing
 anything in the Jumper or `api/proxy.js`; several of the bugs below were fixed,
 regressed, and fixed again because the reasoning wasn't written down.
 
-Current release: **v210**. Everything green: 146 test files.
+Current release: **v211**. Everything green: 147 test files.
 
 **Since v132 the page is edited in `src/index.html` and `index.html` is BUILT** (`node tools/build.mjs`, needs `npm install`). Never edit `index.html` by hand; t122 fails if it is not exactly what the source builds. `APP_BUILD` lives in `src/index.html`. (The `v19` in §8's
 example output is an example; the number in the three files is what counts.)
@@ -2972,6 +2972,14 @@ on 2026-11-16 mentioned a 10-point autonomous bonus for qualification matches,
 so `VT_PTS_AUTO` may be 2 high — negligible against match totals, but check.
 Matches tracked before v115 have no pins and cannot be checked without being
 tracked again.
+
+**v211 (app 2.67) — the graphics card, kept usable.** Robots 57% of 15 min a
+match on an RTX 5070 Ti: ultralytics' ONNX export auto-installs onnxruntime-gpu
+(or onnxruntime) over onnxruntime-directml — same module, no DirectML — so
+the finder silently ran on the CPU. `ensure_gpu_runtime` (main(), window and
+--track, before anything imports onnxruntime) checks providers in a fresh
+Python and reinstalls onnxruntime-directml if Dml is missing; tracking logs
+"Finding robots on …". YOLO_AUTOINSTALL=False at import. Check: t189.
 
 **v210 (app 2.66) — lost and wasted matches.** From the first readable log:
 "not saved: the website refused it: bad fingerprints" — em's box corners
