@@ -26,7 +26,7 @@ import urllib.request, urllib.error, urllib.parse
 from concurrent.futures import ProcessPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = '2.64'
+VERSION = '2.65'
 INTERACTIVE = True                # False when a button started this, not a person at the console
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIRS = {k: os.path.join(HERE, k) for k in ('models', 'videos', 'data', 'build')}
@@ -3699,7 +3699,11 @@ def do_jobs(cfg):
             return ''
         per = (time.time() - run_t0) / max(1e-9, done_all)
         rest = per * (left - done_all)
-        return ' · about %s a match · done about %s' % (('%d min' % round(per * workers / 60)) if per * workers >= 90 else ('%d s' % round(per * workers)), time.strftime('%H:%M', time.localtime(time.time() + rest)))
+        at = time.time() + rest
+        when = time.strftime('%H:%M', time.localtime(at))
+        if time.localtime(at).tm_yday != time.localtime().tm_yday:
+            when = time.strftime('%a', time.localtime(at)) + ' ' + when      # v2.65: "22:02" read as today
+        return ' · about %s a match · done about %s' % (('%d min' % round(per * workers / 60)) if per * workers >= 90 else ('%d s' % round(per * workers)), when)
 
     def job_bar(sub=''):
         sub = (sub + eta()) if sub else eta().lstrip(' ·')
@@ -6460,7 +6464,10 @@ class Job:
             self.tail = text[cut:] if text[cut:].startswith('@') else ''
             if self.tail:
                 text = text[:cut]
-            for line in text.split('\n'):
+            parts = text.split('\n')
+            if parts and parts[-1] == '':
+                parts.pop()                              # v2.65: the end of the last line, not a blank line
+            for line in parts:
                 if line.startswith('@@P '):
                     self.note(line[4:])
                     continue
