@@ -26,9 +26,12 @@ import urllib.request, urllib.error, urllib.parse
 from concurrent.futures import ProcessPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = '2.66'
+VERSION = '2.67'
 INTERACTIVE = True                # False when a button started this, not a person at the console
 HERE = os.path.dirname(os.path.abspath(__file__))
+# v2.67: the training tools must never install their own onnxruntime over the graphics card's
+# (their model export does, to check it: onnxruntime-gpu when training on the card).
+os.environ.setdefault('YOLO_AUTOINSTALL', 'False')
 DIRS = {k: os.path.join(HERE, k) for k in ('models', 'videos', 'data', 'build')}
 FRAMES, PROPS, LABELS = (os.path.join(HERE, 'data', k) for k in ('frames', 'prop', 'labels'))
 CONFIG = os.path.join(HERE, 'config.json')
@@ -76,6 +79,36 @@ def progress(stage='', done=0, total=0, wait=0, minor=False, sub=''):
 def jround(v):
     """JavaScript's Math.round: halves go up."""
     return int(math.floor(v + 0.5))
+
+# ── The graphics card, kept usable (v2.67) ─────────────────────────────────
+# Reported: robot finding 57% of 15 minutes a match, on an RTX 5070 Ti. On
+# Windows the finder runs on the card through onnxruntime-directml. Training
+# installs the training tools, and when they export a model they can install
+# their own plain onnxruntime (or onnxruntime-gpu) over it: the same module,
+# without the card. Nothing said so; every look then ran on the processor.
+# Each start now checks, in a separate Python (this one must not have loaded
+# it yet), and puts the card's build back if it is missing.
+def gpu_runtime():
+    """→ (the providers onnxruntime offers, as a fresh Python sees them) or None."""
+    try:
+        r = subprocess.run([sys.executable, '-c', 'import onnxruntime as o; print(",".join(o.get_available_providers()))'], capture_output=True, text=True, timeout=120)
+        return r.stdout.strip().split(',') if r.returncode == 0 else None
+    except Exception:
+        return None
+
+def ensure_gpu_runtime():
+    """On Windows: the robot finder's runtime with the graphics card. → what it runs on, said plainly."""
+    if os.name != 'nt':
+        have = gpu_runtime() or []
+        return 'the graphics card' if 'CUDAExecutionProvider' in have else 'the processor'
+    have = gpu_runtime()
+    if have is None or 'DmlExecutionProvider' not in have:
+        say('The graphics-card build of the robot finder\'s runtime is missing (the training tools replace it); putting it back (a minute, once)…')
+        subprocess.call([sys.executable, '-m', 'pip', 'uninstall', '-y', '-q', 'onnxruntime', 'onnxruntime-gpu', 'onnxruntime-directml'])
+        pip('onnxruntime-directml')
+        have = gpu_runtime() or []
+        say('  done: robots are found on the graphics card again.' if 'DmlExecutionProvider' in have else '  it did not come back; robots are found on the processor (slower).')
+    return 'the graphics card' if 'DmlExecutionProvider' in (have or []) else 'the processor'
 
 _CUDA = []
 def cuda_libs(ort):
@@ -7175,6 +7208,13 @@ def main():
     cfg = load_config()
     for d in DIRS.values():
         os.makedirs(d, exist_ok=True)
+    if not args or args[0] == '--track':
+        try:
+            on = ensure_gpu_runtime()
+            if args:
+                say('Finding robots on %s.' % on)
+        except Exception:
+            pass
     if not args:
         say('VEX Trainer %s — works with %s' % (VERSION, cfg['site']))
         try:
