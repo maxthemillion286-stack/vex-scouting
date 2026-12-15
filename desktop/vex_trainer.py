@@ -26,7 +26,7 @@ import urllib.request, urllib.error, urllib.parse
 from concurrent.futures import ProcessPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = '2.67'
+VERSION = '2.68'
 INTERACTIVE = True                # False when a button started this, not a person at the console
 HERE = os.path.dirname(os.path.abspath(__file__))
 # v2.67: the training tools must never install their own onnxruntime over the graphics card's
@@ -2196,12 +2196,12 @@ def think_ask(cfg, jpeg, four, n):
         body['think'] = False                     # models that reason first: skip it, the answer is a short form
     try:
         try:
-            r = ollama_call('/api/chat', body, timeout=180)
+            r = ollama_call('/api/chat', body, timeout=90)
         except urllib.error.HTTPError as e:
             if e.code == 400 and 'think' in body:    # a model with no such switch
                 _THINK['plain'] = True
                 del body['think']
-                r = ollama_call('/api/chat', body, timeout=180)
+                r = ollama_call('/api/chat', body, timeout=90)
             else:
                 raise
         got = json.loads((r.get('message') or {}).get('content') or '{}').get('robots')
@@ -2222,6 +2222,42 @@ VLM_BUDGET = 40
 
 def vlm_speed_file():
     return os.path.join(DIRS['data'], 'vlm_speed.json')
+
+# v2.68: reported, "vision model 52%" of the time and "0 robot looks" in
+# every match: it answered nothing that could be used (an empty list, or
+# nothing in time), and every worker kept asking. What each answer was worth
+# is kept beside its time; when the last VLM_USELESS answers gave nothing,
+# it is not asked again this run (a new run gives it another chance).
+VLM_USELESS = 8
+
+def vlm_use_file():
+    return os.path.join(DIRS['data'], 'vlm_use.json')
+
+def vlm_use_note(useful):
+    try:
+        try:
+            with open(vlm_use_file()) as f:
+                last = json.load(f)
+        except Exception:
+            last = []
+        with open(vlm_use_file(), 'w') as f:
+            json.dump((last + [1 if useful else 0])[-VLM_USELESS:], f)
+    except Exception:
+        pass
+
+def vlm_useless():
+    try:
+        with open(vlm_use_file()) as f:
+            last = json.load(f)
+        return len(last) >= VLM_USELESS and not any(last)
+    except Exception:
+        return False
+
+def vlm_use_reset():
+    try:
+        os.remove(vlm_use_file())
+    except OSError:
+        pass
 
 def vlm_speed_note(sec):
     try:
@@ -2251,6 +2287,8 @@ def trim_shots(rec, shots):
     the four robots is (two reads or more each), it is asked about two
     pictures, for what the robots are doing; otherwise about all of them, as
     its reading of numbers is what tells the robots apart (v2.46)."""
+    if vlm_useless():
+        return []                                  # v2.68: it gave nothing usable lately
     sp = vlm_speed()
     fit = len(shots) if not sp else max(1, int(VLM_BUDGET // max(1.0, sp)))
     reads = [0, 0, 0, 0, 0]
@@ -2277,11 +2315,12 @@ def think_match(rec, shots, job, cfg):
     alive = set(id(fr) for fr in rec['f'])
     vo, asked = [], 0
     for fr, jpeg, n in shots:
-        if id(fr) not in alive or _THINK['failed'] >= 3:   # dropped when the recording was thinned; or the model is not answering
+        if id(fr) not in alive or _THINK['failed'] >= 3 or vlm_useless():   # thinned away; or the model is not answering, or not usefully
             continue
         _ts = time.time()
         got = think_ask(cfg, jpeg, four, n)
         vlm_speed_note(time.time() - _ts)
+        vlm_use_note(bool(got) and any(isinstance(g, dict) and (g.get('plate') or g.get('doing') not in (None, '', THINK_DOING[0])) for g in got))
         if not got:
             continue
         asked += 1
@@ -3327,6 +3366,27 @@ def find_video(cfg, vid, windows=None):
             return path
     return None
 
+# v2.68: "ERROR: unable to download video data: HTTP Error 403: Forbidden".
+# YouTube changes often and yt-dlp follows within days. VEX_Trainer.bat
+# brings it up to date when the app is started from it, but the Update
+# button restarts without it: now each tracking run does, once a day, before
+# it is loaded; and a refused download brings it up to date for the next try.
+def freshen_downloader(force=False):
+    stamp = os.path.join(DIRS['data'], 'ytdlp_checked.txt')
+    try:
+        if not force and time.time() - os.path.getmtime(stamp) < 86400:
+            return
+    except OSError:
+        pass
+    say('Bringing the video downloader up to date (YouTube changes often)…')
+    pip('-U', 'yt-dlp[default]')
+    try:
+        os.makedirs(DIRS['data'], exist_ok=True)
+        with open(stamp, 'w') as f:
+            f.write(str(time.time()))
+    except OSError:
+        pass
+
 def ensure_downloader():
     """What YouTube downloads need now, fetched once.
 
@@ -3628,6 +3688,12 @@ def download(vid_or_url, dest_stem, windows=None):
             return y.prepare_filename(info)
     except Exception as e:
         say('  Could not download it:', str(e)[:300])
+        if '403' in str(e):
+            try:
+                os.remove(os.path.join(DIRS['data'], 'ytdlp_checked.txt'))   # brought up to date before the next run
+            except OSError:
+                pass
+            say('  YouTube refused it; the downloader is brought up to date before the next run, and this video is tried again then.')
         return None
 
 
@@ -3713,6 +3779,7 @@ def do_jobs(cfg):
     for k in ('think', 'think_model', 'think_looks'):
         cfg[k] = fresh.get(k)
     cfg['_think_ok'] = bool(cfg.get('think')) and ensure_think(cfg)
+    vlm_use_reset()                                   # a new run: the vision model gets another chance
     if cfg.get('think') and not cfg['_think_ok']:
         say('Tracking without the vision model this time.')
     t_all = time.time()
@@ -7208,6 +7275,11 @@ def main():
     cfg = load_config()
     for d in DIRS.values():
         os.makedirs(d, exist_ok=True)
+    if args and args[0] == '--track':
+        try:
+            freshen_downloader()
+        except Exception:
+            pass
     if not args or args[0] == '--track':
         try:
             on = ensure_gpu_runtime()
