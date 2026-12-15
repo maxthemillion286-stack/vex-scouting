@@ -5,7 +5,7 @@ with no memory of the sessions that produced it. Read this before changing
 anything in the Jumper or `api/proxy.js`; several of the bugs below were fixed,
 regressed, and fixed again because the reasoning wasn't written down.
 
-Current release: **v211**. Everything green: 147 test files.
+Current release: **v212**. Everything green: 148 test files.
 
 **Since v132 the page is edited in `src/index.html` and `index.html` is BUILT** (`node tools/build.mjs`, needs `npm install`). Never edit `index.html` by hand; t122 fails if it is not exactly what the source builds. `APP_BUILD` lives in `src/index.html`. (The `v19` in §8's
 example output is an example; the number in the three files is what counts.)
@@ -2972,6 +2972,15 @@ on 2026-11-16 mentioned a 10-point autonomous bonus for qualification matches,
 so `VT_PTS_AUTO` may be 2 high — negligible against match totals, but check.
 Matches tracked before v115 have no pins and cannot be checked without being
 tracked again.
+
+**v212 (app 2.68) — useless vision model, 403s.** After v211 matches took
+~40 s, but "vision model 52%" with "0 robot looks" every match, and a stream
+failed "HTTP Error 403". `vlm_use_note`/`vlm_useless` (data/vlm_use.json,
+shared by workers): the last VLM_USELESS 8 answers gave nothing usable → no
+more asking this run (`trim_shots` [] too); reset at each do_jobs. Ollama
+wait 180 → 90 s. `freshen_downloader` (--track, once a day: pip -U
+yt-dlp[default]; the Update restart skipped the .bat's upgrade); a 403 clears
+the stamp so the next run upgrades. Checks: budget.py (10), t190.
 
 **v211 (app 2.67) — the graphics card, kept usable.** Robots 57% of 15 min a
 match on an RTX 5070 Ti: ultralytics' ONNX export auto-installs onnxruntime-gpu
