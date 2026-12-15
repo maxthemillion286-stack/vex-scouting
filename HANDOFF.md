@@ -5,7 +5,7 @@ with no memory of the sessions that produced it. Read this before changing
 anything in the Jumper or `api/proxy.js`; several of the bugs below were fixed,
 regressed, and fixed again because the reasoning wasn't written down.
 
-Current release: **v208**. Everything green: 144 test files.
+Current release: **v209**. Everything green: 145 test files.
 
 **Since v132 the page is edited in `src/index.html` and `index.html` is BUILT** (`node tools/build.mjs`, needs `npm install`). Never edit `index.html` by hand; t122 fails if it is not exactly what the source builds. `APP_BUILD` lives in `src/index.html`. (The `v19` in §8's
 example output is an example; the number in the three files is what counts.)
@@ -2972,6 +2972,12 @@ on 2026-11-16 mentioned a 10-point autonomous bonus for qualification matches,
 so `VT_PTS_AUTO` may be 2 high — negligible against match totals, but check.
 Matches tracked before v115 have no pins and cannot be checked without being
 tracked again.
+
+**v209 (app 2.65) — the Details log was blank.** `Job.add` split on '\n'
+and kept the empty piece after each chunk's last newline, so every @@P
+progress update appended '' and 400 of them pushed everything out. The
+trailing piece is dropped now. "done about" names the day when not today.
+Check: t187.
 
 **v208 (app 2.64) — scouting first, newest first; a cloud notebook.**
 "make scouting priority, make it watch the most recent matches first" and
