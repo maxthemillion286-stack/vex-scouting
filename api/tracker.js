@@ -100,7 +100,7 @@ export function validRec(rec) {
   if (rec.wq != null && !(Array.isArray(rec.wq) && rec.wq.length <= 300 && rec.wq.length % 3 === 0 && rec.wq.every(v => Number.isInteger(v) && v > -100000 && v < 100000))) return 'bad answers';
   if (rec.wqt != null && !(Number.isInteger(rec.wqt) && rec.wqt > 0)) return 'bad answer time';
   // v202: pin halves on each robot: [tenths, box x, box y, halves] a robot a look.
-  if (rec.cr != null && !(Array.isArray(rec.cr) && rec.cr.length <= 12000 && rec.cr.length % 4 === 0 && rec.cr.every(v => Number.isInteger(v) && v >= -1000 && v < 100000))) return 'bad carried';
+  if (rec.cr != null && !(Array.isArray(rec.cr) && rec.cr.length <= 12000 && rec.cr.length % 4 === 0 && rec.cr.every(v => Number.isInteger(v) && v > -100000 && v < 100000))) return 'bad carried';   // v213: likewise, and box corners
   // v201: the end-of-match read: [tenths, then 13 spots × (red, blue, yellow halves, cups) as their middle counts, -1 unknown].
   if (rec.ge != null && !(Array.isArray(rec.ge) && rec.ge.length === 53 && rec.ge.every(v => Number.isInteger(v) && v >= -1 && v < 100000))) return 'bad end read';
   // …and the colours' looks of those seconds, packed as pins are.
@@ -108,11 +108,11 @@ export function validRec(rec) {
   // Robots' fingerprints (v169): [tenths, box x, box y, 24 numbers −100..100] a robot a look.
   if (rec.em != null && !(Array.isArray(rec.em) && rec.em.length <= 27 * 400 && rec.em.length % 27 === 0 && rec.em.every(v => Number.isInteger(v) && v > -100000 && v < 100000))) return 'bad fingerprints';   // v210: a box's corner can be well left of or above the marked picture
   // The stream's own score as read (v152): [tenths, red, blue] a look, -1 unreadable. A check, never the truth.
-  if (rec.sc != null && !(Array.isArray(rec.sc) && rec.sc.length <= 1200 && rec.sc.length % 3 === 0 && rec.sc.every(v => Number.isInteger(v) && v >= -1 && v < 100000))) return 'bad score';
+  if (rec.sc != null && !(Array.isArray(rec.sc) && rec.sc.length <= 1200 && rec.sc.length % 3 === 0 && rec.sc.every(v => Number.isInteger(v) && v > -100000 && v < 100000))) return 'bad score';   // v213: a look before the match's start has a time below 0
   // The finder's threshold when it was recorded (v150): boxes below it are unsure ones.
   if (rec.cf != null && !(Number.isInteger(rec.cf) && rec.cf >= 1 && rec.cf <= 100)) return 'bad threshold';
   // Pins and cups on each goal and loader: [tenths, then 13 spots × (red, blue, yellow halves, cups)].
-  if (rec.gs != null && !(Array.isArray(rec.gs) && rec.gs.length <= 24000 && rec.gs.length % 53 === 0 && rec.gs.every(v => Number.isInteger(v) && v >= -1 && v < 100000))) return 'bad goal counts';
+  if (rec.gs != null && !(Array.isArray(rec.gs) && rec.gs.length <= 24000 && rec.gs.length % 53 === 0 && rec.gs.every(v => Number.isInteger(v) && v > -100000 && v < 100000))) return 'bad goal counts';   // v213: likewise
   // Cups the trained finder saw: [tenths, how many, then x, bottom y, w, h each]; pf = 1 when pins came from it.
   if (rec.cu != null && !(Array.isArray(rec.cu) && rec.cu.length <= 24000 && rec.cu.every(v => Number.isInteger(v) && v > -100000 && v < 100000))) return 'bad cups';
   if (rec.pf != null && rec.pf !== 0 && rec.pf !== 1) return 'bad pin finder';

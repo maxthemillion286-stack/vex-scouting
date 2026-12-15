@@ -26,7 +26,7 @@ import urllib.request, urllib.error, urllib.parse
 from concurrent.futures import ProcessPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = '2.68'
+VERSION = '2.69'
 INTERACTIVE = True                # False when a button started this, not a person at the console
 HERE = os.path.dirname(os.path.abspath(__file__))
 # v2.67: the training tools must never install their own onnxruntime over the graphics card's
@@ -3202,7 +3202,8 @@ SKIP_STREAM = 'skipped: this stream\'s other matches had no robots where the web
 # v2.66: one bad part of a recording no longer loses the match. Reported:
 # "not saved: the website refused it: bad fingerprints". The part the
 # website names is left out and the rest is sent again.
-REC_EXTRAS = {'bad fingerprints': 'em', 'bad carried': 'cr', 'bad end read': 'ge', 'bad end pins': 'pe', 'bad answers': 'wq'}
+REC_EXTRAS = {'bad fingerprints': 'em', 'bad carried': 'cr', 'bad end read': 'ge', 'bad end pins': 'pe', 'bad answers': 'wq',
+              'bad score': 'sc', 'bad goal counts': 'gs', 'bad toggles': 'tg', 'bad vision notes': 'vo', 'bad cups': 'cu', 'bad pins': 'pn'}   # v2.69
 
 def post_rec(site, ev, job, rec):
     r = site.post({'ev': str(ev), 'id': str(job['id']), 'rec': rec})
@@ -3840,13 +3841,24 @@ def do_jobs(cfg):
                 return ''
         except NameError:                          # before the first match is handed out
             return ''
-        per = (time.time() - run_t0) / max(1e-9, done_all)
-        rest = per * (left - done_all)
-        at = time.time() + rest
-        when = time.strftime('%H:%M', time.localtime(at))
-        if time.localtime(at).tm_yday != time.localtime().tm_yday:
-            when = time.strftime('%a', time.localtime(at)) + ' ' + when      # v2.65: "22:02" read as today
-        return ' · about %s a match · done about %s' % (('%d min' % round(per * workers / 60)) if per * workers >= 90 else ('%d s' % round(per * workers)), when)
+        # v2.69: reported "seems to be stuck": the bar at 0 while matches were
+        # saved, and then nothing. With the bar's count at 0 this divided by
+        # nearly nothing, a date millions of years ahead, which Windows cannot
+        # write: the error ended the run's loop and it sat waiting for its
+        # workers. It counts the matches done too now, and can never stop the run.
+        try:
+            got = max(done_all, float(done))
+            if got < 1:
+                return ''
+            per = (time.time() - run_t0) / got
+            rest = min(per * max(0.0, left - got), 30 * 86400)
+            at = time.time() + rest
+            when = time.strftime('%H:%M', time.localtime(at))
+            if time.localtime(at).tm_yday != time.localtime().tm_yday:
+                when = time.strftime('%a', time.localtime(at)) + ' ' + when      # v2.65: "22:02" read as today
+            return ' · about %s a match · done about %s' % (('%d min' % round(per * workers / 60)) if per * workers >= 90 else ('%d s' % round(per * workers)), when)
+        except Exception:
+            return ''
 
     def job_bar(sub=''):
         sub = (sub + eta()) if sub else eta().lstrip(' ·')
@@ -3873,8 +3885,11 @@ def do_jobs(cfg):
             part = sum(share.values())
         except Exception:
             part = 0
-        done_all = max(done_all, min(left - 0.01, part))
-        job_bar(cur_sub[0] + (' (and %d before it)' % (len(set(inflight.values())) - 1) if len(set(inflight.values())) > 1 else ''))
+        done_all = max(done_all, min(left - 0.01, part), float(done))      # v2.69: never behind the matches done
+        try:
+            job_bar(cur_sub[0] + (' (and %d before it)' % (len(set(inflight.values())) - 1) if len(set(inflight.values())) > 1 else ''))
+        except Exception:
+            pass                                                           # the bar must never stop the run
         for fut in ready:
             vid = inflight.pop(fut)
             V = vids[vid]
@@ -3963,6 +3978,15 @@ def do_jobs(cfg):
             _PROG['hold'] = True
         while inflight:
             collect(1.5)
+    except Exception as e:
+        # v2.69: an error here used to leave the run waiting silently for its workers.
+        import traceback
+        say('\nThe run stopped on an error (%s); the matches already saved are kept. Start it again to carry on.' % e)
+        say(traceback.format_exc()[-1500:])
+        for f_ in list(inflight):
+            f_.cancel()
+        pool.shutdown(wait=False, cancel_futures=True)
+        raise
     finally:
         pool.shutdown(wait=True)
         _PROG['hold'] = False
