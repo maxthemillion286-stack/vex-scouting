@@ -135,12 +135,13 @@
       b.setAttribute('data-label-short', sc(b.getAttribute('data-short') || v));
       b.setAttribute('aria-label', sc(v));
       if (b.getAttribute('data-tab') === 'info') b.classList.add('dsh-rail-foot');
+      // The words in a span of their own, so the icon alone is centred.
+      if (t && t.nodeType === 3) { var sp = mk('span', 'dsh-tab-label'); b.insertBefore(sp, t); sp.appendChild(t); }
     });
 
     var shell = mk('div', 'dsh'), rail = mk('aside', 'dsh-rail'), col = mk('div', 'dsh-main');
     var top = mk('div', 'dsh-top'), view = mk('div', 'dsh-view');
     view.id = 'dshView';
-    rail.appendChild(mk('div', 'dsh-lights', '<i></i><i></i><i></i>'));
     var logo = mk('button', 'dsh-logo');
     logo.type = 'button'; logo.title = 'VEX Scout: my team'; logo.setAttribute('aria-label', 'VEX Scout: my team');
     var lm = $('.logo-mark svg', header);
@@ -205,9 +206,9 @@
     var defs = mk('div', null,
       '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>' +
       '<pattern id="dshHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
-      '<rect width="6" height="6" fill="#8f84e0" fill-opacity=".28"/><rect width="2.4" height="6" fill="#a89df0"/></pattern>' +
-      '<linearGradient id="dshFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f84e0" stop-opacity=".5"/>' +
-      '<stop offset="1" stop-color="#8f84e0" stop-opacity="0"/></linearGradient></defs></svg>');
+      '<rect width="6" height="6" style="fill:var(--accent)" fill-opacity=".28"/><rect width="2.4" height="6" style="fill:var(--accent-bright)"/></pattern>' +
+      '<linearGradient id="dshFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent)" stop-opacity=".5"/>' +
+      '<stop offset="1" style="stop-color:var(--accent)" stop-opacity="0"/></linearGradient></defs></svg>');
     d.body.appendChild(defs.firstChild);
 
     // The page's name in the top bar, with its "i" if the panel has one.
@@ -534,6 +535,15 @@
     --bg: #0a0a0a; --card: #1a1a1a; --card2: #242424; --border: #404040;
     --text: #ffffff; --text-dim: #bbbbbb; --text-muted: #707070;
     --grad1: rgba(140,140,140,0.18); --grad2: rgba(100,100,100,0.12);
+  }
+
+  /* DARK LAVENDER (v217): the colour of the dashboard the owner sent (?ui=dash) */
+  body.theme-dark-lavender {
+    --accent: #8f84e0; --accent-bright: #a99ef0; --accent-dim: #3f396c;
+    --accent-glow: rgba(143,132,224,0.4);
+    --bg: #0b0b10; --card: #16161d; --card2: #1f1f29; --border: #3a3850;
+    --text: #ffffff; --text-dim: #bdbbd0; --text-muted: #737089;
+    --grad1: rgba(143,132,224,0.16); --grad2: rgba(100,90,170,0.1);
   }
 
   /* ════════════════════════════════════════════════ */
@@ -3284,8 +3294,7 @@
   html.ui-dash { background: #08090c; }
   html.ui-dash:not(.ui-ready) body { visibility: hidden; }
   html.ui-dash body {
-    --accent: #8f84e0; --accent-bright: #a99ef0; --accent-dim: #3f396c;
-    --accent-glow: rgba(143,132,224,0.28);
+    --dsh-hi: color-mix(in srgb, var(--accent-bright) 62%, #fff);
     --bg: #0e0f13; --card: #121318; --card2: #17181e; --border: #22242c;
     --text: #ededf2; --text-dim: #9fa2ad; --text-muted: #6c6f7b;
     --grad1: transparent; --grad2: transparent;
@@ -3297,14 +3306,14 @@
     -webkit-font-smoothing: antialiased;
   }
   html.ui-dash body *:not(code):not(pre):not(kbd) { font-family: 'Inter', system-ui, sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; }
+  /* v217: the colour is the chosen theme's (Settings → Color theme), as the
+     owner asked ("grey and black theme selected, it's still purple"). The
+     screenshot's own lavender is the theme "Lavender / black". */
   html.ui-dash body::before, html.ui-dash body::after { display: none; }
-  html.ui-dash ::selection { background: rgba(143,132,224,0.35); }
+  html.ui-dash ::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
 
   /* ── The window ───────────────────────────────────────────────────── */
   html.dsh-on header { display: none !important; }
-  html.dsh-on .dsh-lights i { display: block; width: 9px; height: 9px; border-radius: 50%; background: #ff5f57; }
-  html.dsh-on .dsh-lights i:nth-child(2) { background: #febc2e; }
-  html.dsh-on .dsh-lights i:nth-child(3) { background: #28c840; }
   html.dsh-on .dsh-title { margin: 0; font-size: 17px; font-weight: 500; color: #f1f1f5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   html.dsh-on .dsh-info { flex: none; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; border: 1px solid #3a3c46; color: #8b8e9a; font-size: 10px; font-weight: 600; cursor: help; }
   html.dsh-on .dsh-info[hidden] { display: none; }
@@ -3314,7 +3323,7 @@
   html.dsh-on .dsh-top .nav-arrow:not(:disabled) { color: #c9cbd4; }
   @media (hover: hover) { html.dsh-on .dsh-top .nav-arrow:not(:disabled):hover { background: #1a1b21; color: #fff; } }
   html.dsh-on .dsh-search { display: flex; align-items: center; gap: 9px; width: 300px; height: 36px; padding: 0 7px 0 12px; background: #121318; border: 1px solid #23252d; border-radius: 10px; color: #6c6f7b; transition: border-color .15s; }
-  html.dsh-on .dsh-search:focus-within { border-color: #8f84e0; box-shadow: 0 0 0 3px rgba(143,132,224,0.16); }
+  html.dsh-on .dsh-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
   html.dsh-on .dsh-search svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
   html.dsh-on .dsh-search input { flex: 1; min-width: 0; height: 100%; padding: 0; margin: 0; background: none; border: 0; outline: 0; box-shadow: none; color: #ececf1; font-size: 13px; appearance: none; -webkit-appearance: none; }
   html.dsh-on .dsh-search input::placeholder { color: #6c6f7b; }
@@ -3323,11 +3332,14 @@
   html.dsh-on .dsh-top .status-badge { display: flex; align-items: center; gap: 7px; border: 0; padding: 0 4px; background: none; font-size: 12px; color: #7b7e8a; }
   html.dsh-on .dsh-top .status-badge .sb-live { color: #7b7e8a; }
   html.dsh-on .dsh-top .my-team-link:not([hidden]) { display: flex; align-items: center; gap: 10px; padding: 3px 4px 3px 3px; margin: 0; background: none; border: 0; border-radius: 999px; color: #ececf1; font-size: 13px; font-weight: 500; cursor: pointer; }
-  html.dsh-on .dsh-top .my-team-link::before { content: ''; flex: none; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 30% 25%, #c4bbff 0, #8f84e0 45%, #4a3f9a 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14); }
+  html.dsh-on .dsh-top .my-team-link::before { content: ''; flex: none; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 30% 25%, var(--dsh-hi) 0, var(--accent) 45%, var(--accent-dim) 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14); }
   html.dsh-on .dsh-top .my-team-link span { display: none; }
   html.dsh-on .dsh-top .my-team-link b { font-weight: 500; color: #ececf1; }
   @media (hover: hover) { html.dsh-on .dsh-top .my-team-link:hover b { color: #fff; } }
   html.dsh-on .dsh-dup { display: none !important; }
+  html.dsh-on .dsh-tab-label { display: none; }
+  html.dsh-on .tab-btn:focus { outline: none; }
+  html.dsh-on .tab-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   html.dsh-on .search-section { padding-top: 4px; }
   html.dsh-on .site-foot { position: static; margin: 26px auto 18px; font-size: 12px; color: #5d606b; }
   html.dsh-on .site-foot a { color: #7b7e8a; }
@@ -3341,12 +3353,11 @@
       background: #0e0f13; border: 1px solid #1f2128; border-radius: 18px; overflow: hidden;
       box-shadow: 0 30px 80px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.035);
     }
-    html.dsh-on .dsh-rail { display: flex; flex-direction: column; align-items: center; padding: 16px 0 14px; border-right: 1px solid var(--dsh-line); min-height: 0; }
-    html.dsh-on .dsh-lights { display: flex; gap: 6px; margin-bottom: 18px; }
-    html.dsh-on .dsh-logo { flex: none; width: 38px; height: 38px; margin-bottom: 26px; border-radius: 11px; display: grid; place-items: center; cursor: pointer; background: linear-gradient(180deg, #1d1e25, #15161b); border: 1px solid #2a2c35; color: #f1f1f5; box-shadow: 0 6px 14px rgba(0,0,0,0.35); }
+    html.dsh-on .dsh-rail { display: flex; flex-direction: column; align-items: center; padding: 14px 0 14px; border-right: 1px solid var(--dsh-line); min-height: 0; }
+      html.dsh-on .dsh-logo { flex: none; width: 38px; height: 38px; margin-bottom: 26px; border-radius: 11px; display: grid; place-items: center; cursor: pointer; background: linear-gradient(180deg, #1d1e25, #15161b); border: 1px solid #2a2c35; color: #f1f1f5; box-shadow: 0 6px 14px rgba(0,0,0,0.35); }
     html.dsh-on .dsh-logo svg { width: 18px; height: 18px; fill: currentColor; }
     html.dsh-on .dsh-rail .tabs-nav { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; background: none; position: static; overflow: visible; }
-    html.dsh-on .dsh-rail .tab-btn { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 11px; font-size: 0; display: grid; place-items: center; color: #696c78; background: none; position: relative; }
+    html.dsh-on .dsh-rail .tab-btn { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 11px; font-size: 0; display: flex; align-items: center; justify-content: center; gap: 0; color: #696c78; background: none; position: relative; }
     html.dsh-on .dsh-rail .tab-btn.tab-phone-only { display: none; }
     html.dsh-on .dsh-rail .tab-btn .tab-ico { display: block; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
     html.dsh-on .dsh-rail .tab-btn.active { background: #1c1d24; color: #f3f3f7; box-shadow: inset 0 0 0 1px #2a2c35; }
@@ -3376,8 +3387,7 @@
   @media (max-width: 720px) {
     html.dsh-on .dsh, html.dsh-on .dsh-main, html.dsh-on .dsh-view { display: block; }
     html.dsh-on .dsh-rail { display: contents; }
-    html.dsh-on .dsh-lights, html.dsh-on .dsh-logo, html.dsh-on .dsh-search, html.dsh-on .dsh-top .status-badge { display: none; }
-    html.dsh-on .dsh-top { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 12px 0 6px; background: rgba(14,15,19,0.9); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--dsh-line); }
+      html.dsh-on .dsh-top { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 12px 0 6px; background: rgba(14,15,19,0.9); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--dsh-line); }
     html.dsh-on .dsh-title { font-size: 16px; }
     html.dsh-on .dsh-view > .container { padding: 14px 14px 8px; }
     html.dsh-on .tabs-nav { background: rgba(14,15,19,0.94); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid var(--dsh-line); }
@@ -3385,7 +3395,7 @@
     html.dsh-on .tab-btn::after { content: attr(data-label-short); font-size: 10.5px; font-weight: 500; }
     html.dsh-on .tab-btn.active { color: #f3f3f7; }
     html.dsh-on .tab-btn .tab-ico { width: 40px; height: 28px; padding: 4px 10px; border-radius: 9px; }
-    html.dsh-on .tab-btn.active .tab-ico { background: rgba(143,132,224,0.2); color: #c9c2ff; }
+    html.dsh-on .tab-btn.active .tab-ico { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--dsh-hi); }
     html.dsh-on .ui-chip { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
   }
 
@@ -3400,7 +3410,7 @@
   html.ui-dash .detail-block-label { margin-top: 0; }
   html.ui-dash .stat-group-label { font-size: 12.5px; color: #8b8e9a; padding: 14px 20px 6px; }
   html.ui-dash .rw-hint, html.ui-dash .sim-caveat, html.ui-dash .set-p, html.ui-dash .na, html.ui-dash .t-empty { color: #8b8e9a; }
-  html.ui-dash a { color: #b3aaf5; }
+  html.ui-dash a { color: var(--dsh-hi); }
 
   /* ── Controls ─────────────────────────────────────────────────────── */
   html.ui-dash .controls-row { gap: 12px; margin-top: 26px; }
@@ -3409,13 +3419,13 @@
     background: #121318; border: 1px solid #23252d; border-radius: 10px; color: #ececf1; font-size: 14px; box-shadow: none;
   }
   html.ui-dash input[type="text"], html.ui-dash input[type="password"], html.ui-dash select { padding: 10px 14px; }
-  html.ui-dash input:focus, html.ui-dash select:focus, html.ui-dash .cs.open .cs-bar { border-color: #8f84e0; box-shadow: 0 0 0 3px rgba(143,132,224,0.16); }
+  html.ui-dash input:focus, html.ui-dash select:focus, html.ui-dash .cs.open .cs-bar { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
   html.ui-dash input::placeholder { color: #5f626d; }
   html.ui-dash .select-wrap::after { color: #8b8e9a; }
   html.ui-dash .cs-list, html.ui-dash .ev-filter-list, html.ui-dash .theme-dropdown { background: #16171d; border: 1px solid #2a2c35; border-radius: 12px; box-shadow: 0 18px 40px rgba(0,0,0,0.5); }
   html.ui-dash .btn { font-size: 13px; font-weight: 500; padding: 10px 16px; border-radius: 10px; }
-  html.ui-dash .btn-primary { background: #8f84e0; border-color: #8f84e0; color: #fff; box-shadow: 0 6px 18px rgba(143,132,224,0.22), inset 0 1px 0 rgba(255,255,255,0.18); }
-  @media (hover: hover) { html.ui-dash .btn-primary:hover { background: #9d93ea; border-color: #9d93ea; color: #fff; } }
+  html.ui-dash .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 22%, transparent), inset 0 1px 0 rgba(255,255,255,0.18); }
+  @media (hover: hover) { html.ui-dash .btn-primary:hover { background: var(--accent-bright); border-color: var(--accent-bright); color: #fff; } }
   html.ui-dash .btn-secondary { background: #17181e; border-color: #26282f; color: #cfd0d8; }
   @media (hover: hover) { html.ui-dash .btn-secondary:hover { background: #1d1e25; border-color: #30323b; color: #fff; } }
   html.ui-dash .draft-btn, html.ui-dash .pk-size, html.ui-dash .multi-select-btn, html.ui-dash .btn-detail, html.ui-dash .rw-step-btn,
@@ -3478,9 +3488,9 @@
 
   /* Charts: the radar and every bar in hatched lavender. */
   html.ui-dash .detail-radar { padding: 18px 20px; }
-  html.ui-dash .radar-svg polygon[fill-opacity] { fill: url(#dshHatch) !important; fill-opacity: 0.9 !important; stroke: #b2a8f6 !important; stroke-width: 1.5 !important; }
+  html.ui-dash .radar-svg polygon[fill-opacity] { fill: url(#dshHatch) !important; fill-opacity: 0.9 !important; stroke: var(--dsh-hi) !important; stroke-width: 1.5 !important; }
   html.ui-dash .radar-svg polygon:not([fill-opacity]), html.ui-dash .radar-svg line { stroke: #262830 !important; opacity: 1; }
-  html.ui-dash .radar-svg circle { fill: #f3f3f7 !important; stroke: #8f84e0; stroke-width: 2; }
+  html.ui-dash .radar-svg circle { fill: #f3f3f7 !important; stroke: var(--accent); stroke-width: 2; }
   html.ui-dash .radar-svg text { fill: #8b8e9a !important; }
   html.ui-dash .radar-missing { color: #6c6f7b; font-size: 12px; }
   html.ui-dash .stat-row { padding: 9px 20px; border-top: 1px solid #16171c; }
@@ -3488,9 +3498,9 @@
   @media (hover: hover) { html.ui-dash .stat-row:hover { background: #14151a; } }
   html.ui-dash .stat-name { font-size: 13px; font-weight: 400; color: #a4a7b2; }
   html.ui-dash .stat-value { font-size: 14px; font-weight: 500; color: #f0f0f4; }
-  html.ui-dash .stat-value.highlight { color: #c9c2ff; }
+  html.ui-dash .stat-value.highlight { color: var(--dsh-hi); }
   html.ui-dash .stat-bar-wrap { height: 10px; max-width: 120px; border-radius: 3px; background: #191a20; overflow: hidden; }
-  html.ui-dash .stat-bar { border-radius: 3px; background: repeating-linear-gradient(135deg, #a99ef0 0 2px, rgba(143,132,224,0.38) 2px 5.5px); box-shadow: inset 0 0 0 1px rgba(169,158,240,0.35); }
+  html.ui-dash .stat-bar { border-radius: 3px; background: repeating-linear-gradient(135deg, var(--accent-bright) 0 2px, color-mix(in srgb, var(--accent) 38%, transparent) 2px 5.5px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-bright) 35%, transparent); }
   html.ui-dash svg [fill="var(--accent)"], html.ui-dash svg [style*="fill:var(--accent)"] { fill: url(#dshHatch); }
 
   /* Pros and cons, as two columns with a coloured chip each. */
@@ -3510,13 +3520,13 @@
   html.ui-dash .tournament-item, html.ui-dash .rw-event, html.ui-dash .fav-row, html.ui-dash .mt-team {
     background: #121318; border: 1px solid #1f2128; border-radius: 12px;
   }
-  html.ui-dash .rw-event.active, html.ui-dash .tournament-item.active { border-color: #8f84e0; background: rgba(143,132,224,0.1); }
+  html.ui-dash .rw-event.active, html.ui-dash .tournament-item.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
   @media (hover: hover) { html.ui-dash .tournament-item:hover, html.ui-dash .rw-event:hover { border-color: #2c2e38; background: #15161c; } }
   html.ui-dash .rw-event-name, html.ui-dash .tournament-name { font-weight: 500; color: #ececf1; }
   html.ui-dash .rw-event-meta, html.ui-dash .tournament-meta { color: #7b7e8a; }
 
   /* Loading: a lavender ring. */
-  html.ui-dash .loading-spinner { border-color: #22242c; border-top-color: #8f84e0; }
+  html.ui-dash .loading-spinner { border-color: #22242c; border-top-color: var(--accent); }
   html.ui-dash .loading-text { color: #8b8e9a; font-size: 13px; }
 
   /* Scout's two charts, each with three stat cards beside it, as in the
@@ -3551,18 +3561,18 @@
   html.ui-dash .dsh-panel-s { display: block; margin-top: 4px; font-size: 12px; font-weight: 400; color: #6c6f7b; }
   html.ui-dash .dsh-legend { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; font-size: 11.5px; color: #8b8e9a; white-space: nowrap; }
   html.ui-dash .dsh-legend span { display: flex; align-items: center; gap: 8px; }
-  html.ui-dash .dsh-k-own, html.ui-dash .dsh-k-opp { display: inline-block; width: 18px; height: 0; border-top: 2px solid #a99ef0; }
+  html.ui-dash .dsh-k-own, html.ui-dash .dsh-k-opp { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--accent-bright); }
   html.ui-dash .dsh-k-opp { border-top: 2px dotted #c9cad3; }
-  html.ui-dash .dsh-k-hatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: repeating-linear-gradient(135deg, #a99ef0 0 2px, rgba(143,132,224,0.38) 2px 5px); }
+  html.ui-dash .dsh-k-hatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: repeating-linear-gradient(135deg, var(--accent-bright) 0 2px, color-mix(in srgb, var(--accent) 38%, transparent) 2px 5px); }
   html.ui-dash .dsh-plot { position: relative; }
   html.ui-dash .dsh-svg { display: block; overflow: visible; touch-action: pan-y; }
   html.ui-dash .dsh-gl { stroke: #1c1d24; stroke-width: 1; }
   html.ui-dash .dsh-sep { stroke: #25262e; stroke-width: 1; stroke-dasharray: 2 4; }
   html.ui-dash .dsh-tick { fill: #5f626d; font-size: 10.5px; }
   html.ui-dash .dsh-xl { fill: #8b8e9a; font-size: 11px; }
-  html.ui-dash .dsh-own { fill: none; stroke: #a99ef0; stroke-width: 2; stroke-linejoin: round; }
+  html.ui-dash .dsh-own { fill: none; stroke: var(--accent-bright); stroke-width: 2; stroke-linejoin: round; }
   html.ui-dash .dsh-opp { fill: none; stroke: #c9cad3; stroke-width: 1.5; stroke-dasharray: 2 4; stroke-linecap: round; opacity: 0.75; }
-  html.ui-dash .dsh-cross { stroke: #8f84e0; stroke-width: 1.5; }
+  html.ui-dash .dsh-cross { stroke: var(--accent); stroke-width: 1.5; }
   html.ui-dash .dsh-cross, html.ui-dash .dsh-dot { visibility: hidden; }
   html.ui-dash .dsh-svg.on .dsh-cross, html.ui-dash .dsh-svg.on .dsh-dot { visibility: visible; }
   html.ui-dash .dsh-dot { fill: #0e0f13; stroke: #f3f3f7; stroke-width: 2; }
@@ -3579,8 +3589,8 @@
   html.ui-dash .dsh-tip-d.up { color: #4fe0a0; }
   html.ui-dash .dsh-tip-d.down { color: #f6a39c; }
   html.ui-dash .dsh-tip-e { margin-top: 2px; padding-top: 8px; border-top: 1px solid #23252d; font-size: 11px; color: #6c6f7b; max-width: 230px; }
-  html.ui-dash .dsh-track { fill: rgba(143,132,224,0.12); stroke: rgba(143,132,224,0.16); }
-  html.ui-dash .dsh-cap { stroke: #c4bbff; stroke-width: 2; }
+  html.ui-dash .dsh-track { fill: color-mix(in srgb, var(--accent) 12%, transparent); stroke: color-mix(in srgb, var(--accent) 16%, transparent); }
+  html.ui-dash .dsh-cap { stroke: var(--dsh-hi); stroke-width: 2; }
   html.ui-dash .dsh-chip rect { fill: #15161c; stroke: #2c2e38; }
   html.ui-dash .dsh-chip text { fill: #ededf2; font-size: 11px; font-weight: 600; }
   html.ui-dash .dsh-chip.none text { fill: #6c6f7b; font-weight: 500; }
@@ -3890,6 +3900,9 @@
             </button>
             <button class="theme-option active" id="opt-dark-grey" onclick="applyTheme('dark-grey')">
               <span class="tdot" style="background:#888888"></span><span>GREY / BLACK</span>
+            </button>
+            <button class="theme-option" id="opt-dark-lavender" onclick="applyTheme('dark-lavender')">
+              <span class="tdot" style="background:#8f84e0"></span><span>LAVENDER / BLACK</span>
             </button>
 
             <div class="theme-section-label">Light</div>
@@ -4502,7 +4515,7 @@ function rwMergePublished(eid, local) {
 // One release number across index.html, proxy.js and sw.js, so the debug page
 // can prove all three are the versions you just deployed. Bump all three
 // together; a mismatch means one of the files didn't land.
-const APP_BUILD = 'v216';
+const APP_BUILD = 'v217';
 
 const vsDebug = {
   errors: [],        // last few failed API calls
@@ -7497,7 +7510,7 @@ function applyTheme(name) {
   // Remove all possible theme classes
   const allThemes = [
     'theme-dark-blue','theme-dark-green','theme-dark-purple','theme-dark-orange',
-    'theme-dark-yellow','theme-dark-pink','theme-dark-grey',
+    'theme-dark-yellow','theme-dark-pink','theme-dark-grey','theme-dark-lavender',
     'theme-light-red','theme-light-blue','theme-light-green','theme-light-purple',
     'theme-light-orange','theme-light-yellow','theme-light-pink','theme-light-grey'
   ];

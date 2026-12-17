@@ -9,7 +9,8 @@ console.log('t193 — v215');
 ok('?ui=NAME picks a look before paint, kept on the device; ?ui=off goes back', /var UIS = \{ dash: 1 \};/.test(src) && /localStorage\.setItem\('vex_ui', want\)/.test(src) && /localStorage\.removeItem\('vex_ui'\)/.test(src));
 // v216 rebuilt the look (a window with a rail of icons; t194); what stays is
 // that it has its own colours, puts the tabs at the side, and says how to leave.
-ok('the dash look: its colours, type and a sidebar on wide screens', /html\.ui-dash body \{\s*--accent: #[0-9a-f]{6};/.test(src) && /\.dsh-rail \.tabs-nav \{/.test(src) && /back to normal/.test(src));
+// v217: its colour is now the theme's (t195), so only its surfaces are its own.
+ok('the dash look: its colours, type and a sidebar on wide screens', /html\.ui-dash body \{\s*--dsh-hi:/.test(src) && /\.dsh-rail \.tabs-nav \{/.test(src) && /back to normal/.test(src));
 const { win } = await boot();
 await settle(win);
 // Back: scout one team, then another; Back shows the first again.
