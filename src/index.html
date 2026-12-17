@@ -28,7 +28,7 @@
 (function () {
   // Looks that can be tried. A look is CSS under html.ui-NAME, plus, if it
   // needs to move things, LOOKS.NAME below, run once the page is parsed.
-  var UIS = { dash: 1 };
+  var UIS = { dash: 1, spec: 1 };
   var ui = null;
   try {
     var q = new URLSearchParams(location.search), want = q.get('ui');
@@ -42,6 +42,15 @@
   var root = document.documentElement;
   root.className += ' ui-' + ui;
   root.dataset.ui = ui;
+  if (ui === 'spec') {
+    // v219: the spec's two colour settings, before anything paints (specThemeParts in the app says the same).
+    try {
+      var th = localStorage.getItem('vex_theme') || 'dark-grey';
+      var acc = th === 'red' ? 'red' : th.replace(/^(dark|light)-/, '');
+      root.dataset.mode = /^light-/.test(th) ? 'light' : 'dark';
+      root.dataset.accent = /^(lavender|purple|orchid|pink|apricot|orange|gold|yellow|lime|green|mint|sage|sand|taupe|grey|red|blue)$/.test(acc) ? acc : 'grey';
+    } catch (e) {}
+  }
 
   var LOOKS = {};
 
@@ -433,6 +442,7 @@
         if (innerWidth < 721) setTimeout(function () { el.hidden = true; }, 6000);   // out of the way on a phone
       }
       if (LOOKS[ui]) LOOKS[ui]();
+      else if (typeof window[ui + 'Look'] === 'function') window[ui + 'Look']();   // a look that lives in the app script (specLook)
     } catch (e) {
       try { console.error('look ' + ui + ':', e); } catch (_) {}
     } finally {
@@ -3595,19 +3605,494 @@
   html.ui-dash .dsh-chip text { fill: #ededf2; font-size: 11px; font-weight: 600; }
   html.ui-dash .dsh-chip.none text { fill: #6c6f7b; font-weight: 500; }
   html.ui-dash .dsh-empty { padding: 60px 0; text-align: center; color: #6c6f7b; font-size: 13px; }
-  /* v218: what uses the database's space (Settings). */
-  .vt-space-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  .vt-space { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-md, 10px); background: var(--card2); }
-  .vt-space-total { margin-bottom: 10px; color: var(--text-dim); }
-  .vt-space-total b { color: var(--text); }
-  .vt-space-total .vt-space-full { color: #ff6b6b; }
-  .vt-space-row { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(60px, 1fr) 64px 48px; align-items: center; gap: 10px; padding: 5px 0; border-top: 1px solid var(--border); font-size: 13px; }
-  .vt-space-name { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .vt-space-bar { height: 8px; border-radius: 4px; background: var(--card); overflow: hidden; }
-  .vt-space-bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
-  .vt-space-mb { text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
-  .vt-space-n { text-align: right; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  /* ══ ?ui=spec begin ═════════════════════════════════════════════════════
+     v219: the design spec the owner had made ("VEX Scout developer spec" and
+     its extended pages): a top bar of tabs on a computer, a bottom bar with
+     More on a phone, one season for the whole site, Inter on a 4 px grid,
+     cards with hairlines, red and blue only for alliances, and every robot
+     tracker estimate marked with * ("tracked by machine learning"). The
+     colours are the chosen theme's (data-mode, data-accent on <html>, set
+     before paint by the first script). Only under html.ui-spec. Built by
+     specLook() in the app script. */
+  html.ui-spec {
+    color-scheme: dark;
+    --sp-canvas: #0D0D10; --sp-panel: #151518; --sp-raised: #1B1B20; --sp-line: #2B2B32; --sp-control: #38383F;
+    --sp-ink: #F5F5F7; --sp-secondary: #CCCBD2; --sp-muted: #A6A5B0; --sp-caption: #94939F; --sp-on-accent: #1B1329;
+    --sp-positive: #72D7AE; --sp-caution: #EFC68A; --sp-red: #FF8288; --sp-blue: #83B3FF;
+    --sp-lavender: #C1AAFF; --sp-purple: #D59AFF; --sp-orchid: #E2A5EC; --sp-pink: #F7A1D8; --sp-apricot: #FFCAA4;
+    --sp-orange: #FFB36B; --sp-gold: #E7B755; --sp-yellow: #F6D673; --sp-lime: #BEE785; --sp-green: #86E0A7;
+    --sp-mint: #82E7C5; --sp-sage: #A3C1A0; --sp-sand: #E6D6AC; --sp-taupe: #B6A397; --sp-grey: #D0D0D6;
+    --sp-accent: var(--sp-lavender);
+    --sp-marker: 3px; --sp-marker-red: 3px; --sp-marker-blue: 3px;
+    --sp-r-control: 9px; --sp-r-row: 6px; --sp-r-card: 12px; --sp-r-chart: 14px;
+    background: var(--sp-canvas);
+  }
+  html.ui-spec[data-mode="light"] {
+    color-scheme: light;
+    --sp-canvas: #FFFFFF; --sp-panel: #F8F8FA; --sp-raised: #F1F1F4; --sp-line: #E1E1E6; --sp-control: #CFD0D7;
+    --sp-ink: #151519; --sp-secondary: #3C3C45; --sp-muted: #56565F; --sp-caption: #62626B; --sp-on-accent: #FFFFFF;
+    --sp-positive: #116745; --sp-caution: #855012; --sp-red: #B52036; --sp-blue: #164CAC;
+    --sp-lavender: #6945AC; --sp-purple: #8134AC; --sp-orchid: #883D8D; --sp-pink: #9D226D; --sp-apricot: #924C22;
+    --sp-orange: #99480B; --sp-gold: #805600; --sp-yellow: #735800; --sp-lime: #416500; --sp-green: #186546;
+    --sp-mint: #00664F; --sp-sage: #456349; --sp-sand: #725724; --sp-taupe: #675447; --sp-grey: #464650;
+  }
+  html.ui-spec[data-accent="purple"] { --sp-accent: var(--sp-purple); }
+  html.ui-spec[data-accent="orchid"] { --sp-accent: var(--sp-orchid); }
+  html.ui-spec[data-accent="pink"] { --sp-accent: var(--sp-pink); }
+  html.ui-spec[data-accent="apricot"] { --sp-accent: var(--sp-apricot); }
+  html.ui-spec[data-accent="orange"] { --sp-accent: var(--sp-orange); }
+  html.ui-spec[data-accent="gold"] { --sp-accent: var(--sp-gold); }
+  html.ui-spec[data-accent="yellow"] { --sp-accent: var(--sp-yellow); }
+  html.ui-spec[data-accent="lime"] { --sp-accent: var(--sp-lime); }
+  html.ui-spec[data-accent="green"] { --sp-accent: var(--sp-green); }
+  html.ui-spec[data-accent="mint"] { --sp-accent: var(--sp-mint); }
+  html.ui-spec[data-accent="sage"] { --sp-accent: var(--sp-sage); }
+  html.ui-spec[data-accent="sand"] { --sp-accent: var(--sp-sand); }
+  html.ui-spec[data-accent="taupe"] { --sp-accent: var(--sp-taupe); }
+  /* Red and blue mean alliances: the controls go grey, and that alliance's
+     marker gets wider instead. */
+  html.ui-spec[data-accent="grey"], html.ui-spec[data-accent="red"], html.ui-spec[data-accent="blue"] { --sp-accent: var(--sp-grey); }
+  html.ui-spec[data-accent="red"] { --sp-marker-red: 5px; }
+  html.ui-spec[data-accent="blue"] { --sp-marker-blue: 5px; }
+  html.ui-spec body {
+    --sp-selected: color-mix(in srgb, var(--sp-accent) 11%, var(--sp-panel));
+    --sp-row-hi: color-mix(in srgb, var(--sp-accent) 8%, var(--sp-canvas));
+    /* the site's own names, so everything not redrawn follows too */
+    --accent: var(--sp-accent); --accent-bright: var(--sp-accent); --accent-dim: color-mix(in srgb, var(--sp-accent) 45%, var(--sp-canvas));
+    --accent-glow: color-mix(in srgb, var(--sp-accent) 30%, transparent);
+    --bg: var(--sp-canvas); --card: var(--sp-panel); --card2: var(--sp-raised); --border: var(--sp-line);
+    --text: var(--sp-ink); --text-dim: var(--sp-secondary); --text-muted: var(--sp-muted);
+    --grad1: transparent; --grad2: transparent;
+    --display: 'Inter', system-ui, sans-serif; --body: 'Inter', system-ui, sans-serif; --mono: 'Inter', system-ui, sans-serif;
+    --r-sm: 6px; --r-md: 9px; --r-lg: 12px;
+    background: var(--sp-canvas); color: var(--sp-ink);
+    font-family: 'Inter', system-ui, sans-serif; font-size: 14px; line-height: 1.45; font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  html.ui-spec:not(.ui-ready) body { visibility: hidden; }
+  html.ui-spec body *:not(code):not(pre):not(kbd) { font-family: 'Inter', system-ui, sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; }
+  html.ui-spec body::before, html.ui-spec body::after { display: none; }
+  html.ui-spec ::selection { background: color-mix(in srgb, var(--sp-accent) 35%, transparent); }
+  html.ui-spec :focus-visible { outline: 2px solid var(--sp-accent); outline-offset: 3px; }
+  html.ui-spec a { color: var(--sp-accent); }
 
+  /* ── The frame ─────────────────────────────────────────────────────── */
+  html.sp-on header, html.sp-on .nav-history, html.sp-on .tabs-nav, html.sp-on .tab-indicator, html.sp-on .sp-dup, html.sp-on .sp-hide { display: none !important; }
+  html.sp-on .container { max-width: 1248px; padding: 0 24px; }
+  html.sp-on .search-section { padding: 36px 0 32px; }
+  html.sp-on .sp-ico svg, html.sp-on .sp-i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  html.sp-on .sp-top { position: sticky; top: 0; z-index: 900; background: color-mix(in srgb, var(--sp-canvas) 92%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--sp-line); }
+  html.sp-on .sp-top-in { max-width: 1344px; margin: 0 auto; height: 64px; padding: 0 24px; display: flex; align-items: center; gap: 28px; }
+  html.sp-on .sp-logo { display: flex; align-items: center; gap: 9px; padding: 0; margin: 0; background: none; border: 0; color: var(--sp-ink); font-size: 17px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  html.sp-on .sp-logo svg { width: 26px; height: 26px; }
+  html.sp-on .sp-nav { display: flex; align-items: stretch; gap: 2px; height: 100%; flex: 1; min-width: 0; }
+  html.sp-on .sp-nav button { position: relative; padding: 0 12px; background: none; border: 0; color: var(--sp-muted); font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+  html.sp-on .sp-nav button.on { color: var(--sp-ink); }
+  html.sp-on .sp-nav button.on::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--sp-accent); }
+  @media (hover: hover) { html.sp-on .sp-nav button:hover { color: var(--sp-ink); } }
+  html.sp-on .sp-top-r { display: flex; align-items: center; gap: 6px; }
+  html.sp-on .sp-season { position: relative; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border-radius: var(--sp-r-control); color: var(--sp-secondary); font-size: 13.5px; font-weight: 500; cursor: pointer; }
+  @media (hover: hover) { html.sp-on .sp-season:hover { background: var(--sp-raised); } }
+  html.sp-on .sp-season select { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  html.sp-on .sp-sep { width: 1px; height: 22px; background: var(--sp-line); margin: 0 6px; }
+  html.sp-on .sp-ico { width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--sp-r-control); background: none; color: var(--sp-secondary); cursor: pointer; }
+  html.sp-on .sp-ico.on { color: var(--sp-accent); }
+  @media (hover: hover) { html.sp-on .sp-ico:hover { background: var(--sp-raised); color: var(--sp-ink); } }
+  html.sp-on .sp-avatar { width: 30px; height: 30px; margin-left: 6px; border-radius: 50%; display: grid; place-items: center; padding: 0; cursor: pointer;
+    background: color-mix(in srgb, var(--sp-accent) 22%, var(--sp-panel)); border: 1px solid color-mix(in srgb, var(--sp-accent) 45%, transparent); color: var(--sp-accent); font-size: 12.5px; font-weight: 600; }
+  html.sp-on .sp-bottom, html.sp-on .sp-sheet-wrap { display: none; }
+  html.sp-on .site-foot { margin: 40px auto 28px; color: var(--sp-caption); font-size: 13px; }
+
+  /* Page headings: the page's own name, or the team's or event's. */
+  html.sp-on .sp-h1 { margin: 0; font-size: 36px; line-height: 1.15; font-weight: 600; color: var(--sp-ink); }
+  html.sp-on .sp-h1-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 26px; flex-wrap: wrap; }
+  html.sp-on .sp-sub { margin-top: 8px; color: var(--sp-muted); font-size: 13.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  html.sp-on .sp-sub .sp-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--sp-caption); }
+  html.sp-on .sp-sub .sp-live { display: inline-flex; align-items: center; gap: 6px; color: var(--sp-secondary); }
+  html.sp-on .sp-sub .sp-live::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--sp-positive); }
+  html.sp-on .sp-h2 { margin: 0; font-size: 18px; font-weight: 600; color: var(--sp-ink); }
+  html.sp-on .sp-cap { color: var(--sp-caption); font-size: 13px; }
+  html.sp-on .sp-note { color: var(--sp-caption); font-size: 13px; margin-top: 16px; }
+
+  /* ── Controls ──────────────────────────────────────────────────────── */
+  html.ui-spec .controls-row { gap: 10px; }
+  html.ui-spec .input-label { font-size: 12.5px; font-weight: 500; color: var(--sp-muted); }
+  html.ui-spec input[type="text"], html.ui-spec input[type="search"], html.ui-spec input[type="password"], html.ui-spec input[type="number"], html.ui-spec select, html.ui-spec .cs-bar {
+    background: var(--sp-panel); border: 1px solid var(--sp-control); border-radius: var(--sp-r-control); color: var(--sp-ink); font-size: 14px; box-shadow: none;
+  }
+  html.ui-spec .controls-row input[type="text"], html.ui-spec .controls-row select, html.ui-spec .controls-row .cs-bar { height: 42px; }
+  html.ui-spec input:focus, html.ui-spec select:focus, html.ui-spec .cs.open .cs-bar { border-color: var(--sp-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sp-accent) 18%, transparent); outline: none; }
+  html.ui-spec input::placeholder { color: var(--sp-caption); }
+  html.ui-spec .cs-list, html.ui-spec .theme-dropdown { background: var(--sp-raised); border: 1px solid var(--sp-line); border-radius: 12px; box-shadow: 0 18px 40px rgba(0,0,0,0.45); }
+  html.ui-spec .btn { height: 42px; padding: 0 16px; border-radius: var(--sp-r-control); font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  html.ui-spec .btn-primary { background: var(--sp-accent); border: 1px solid var(--sp-accent); color: var(--sp-on-accent); box-shadow: none; }
+  @media (hover: hover) { html.ui-spec .btn-primary:hover { background: color-mix(in srgb, var(--sp-accent) 88%, #fff); color: var(--sp-on-accent); } }
+  html.ui-spec .btn-secondary { background: transparent; border: 1px solid var(--sp-control); color: var(--sp-ink); }
+  @media (hover: hover) { html.ui-spec .btn-secondary:hover { background: var(--sp-raised); color: var(--sp-ink); border-color: var(--sp-control); } }
+  html.ui-spec .multi-select-btn, html.ui-spec .draft-btn, html.ui-spec .pk-size, html.ui-spec .btn-detail, html.ui-spec .rw-step-btn, html.ui-spec .rw-watch,
+  html.ui-spec .rw-nudge-btn, html.ui-spec .match-play, html.ui-spec .bracket-size-btn, html.ui-spec .fav-act, html.ui-spec .set-link {
+    border-radius: var(--sp-r-control); font-size: 13px; font-weight: 500; background: transparent; border: 1px solid var(--sp-control); color: var(--sp-ink);
+  }
+  html.ui-spec .set-link { border: 0; color: var(--sp-accent); padding: 0; }
+  html.sp-on .sp-btn { height: 42px; padding: 0 16px; border-radius: var(--sp-r-control); font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+    background: transparent; border: 1px solid var(--sp-control); color: var(--sp-ink); white-space: nowrap; }
+  html.sp-on .sp-btn.pri { background: var(--sp-accent); border-color: var(--sp-accent); color: var(--sp-on-accent); }
+  html.sp-on .sp-btn.on { background: var(--sp-selected); border-color: color-mix(in srgb, var(--sp-accent) 50%, var(--sp-control)); color: var(--sp-accent); }
+  @media (hover: hover) { html.sp-on .sp-btn:not(.pri):hover { background: var(--sp-raised); } }
+  html.sp-on .sp-btn.sm { height: 36px; padding: 0 12px; font-size: 13px; }
+  html.sp-on .sp-search { position: relative; display: flex; align-items: center; height: 42px; min-width: 0; }
+  html.sp-on .sp-search .sp-i { position: absolute; left: 13px; color: var(--sp-caption); pointer-events: none; }
+  html.sp-on .sp-search input { width: 100%; height: 42px; padding: 0 40px 0 40px; }
+  html.sp-on .sp-search kbd { position: absolute; right: 9px; font: 500 11px/1 'Inter', system-ui, sans-serif; color: var(--sp-caption); border: 1px solid var(--sp-control); border-radius: 5px; padding: 3px 6px; }
+  html.sp-on .sp-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 18px 0 16px; }
+  html.sp-on .sp-toolbar .sp-grow { flex: 1; }
+
+  /* Underlined tabs: the event's, Scout's. */
+  html.sp-on .sp-tabs, html.ui-spec .t-nav { display: flex; align-items: stretch; gap: 26px; border-bottom: 1px solid var(--sp-line); margin: 0 0 8px; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+  html.sp-on .sp-tabs button, html.ui-spec .t-nav .t-nav-btn { position: relative; padding: 0 0 12px; background: none; border: 0; border-radius: 0; color: var(--sp-muted); font-size: 14.5px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+  html.sp-on .sp-tabs button.on, html.ui-spec .t-nav .t-nav-btn.active { color: var(--sp-ink); background: none; }
+  html.sp-on .sp-tabs button.on::after, html.ui-spec .t-nav .t-nav-btn.active::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--sp-accent); }
+
+  /* ── Cards, rows, tables ───────────────────────────────────────────── */
+  html.sp-on .sp-card { background: var(--sp-panel); border: 1px solid var(--sp-line); border-radius: var(--sp-r-card); padding: 20px; min-width: 0; }
+  html.sp-on .sp-chart { background: var(--sp-panel); border: 1px solid var(--sp-line); border-radius: var(--sp-r-chart); padding: 24px; min-width: 0; }
+  html.sp-on .sp-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-top: 1px solid var(--sp-line); border-bottom: 1px solid var(--sp-line); padding: 18px 0; margin: 22px 0; }
+  html.sp-on .sp-stat { padding: 0 20px; border-left: 1px solid var(--sp-line); min-width: 0; }
+  html.sp-on .sp-stat:first-child { padding-left: 0; border-left: 0; }
+  html.sp-on .sp-stat-k { font-size: 13.5px; color: var(--sp-muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  html.sp-on .sp-stat-v { font-size: 33px; line-height: 1.15; font-weight: 500; color: var(--sp-ink); margin: 8px 0 6px; white-space: nowrap; }
+  html.sp-on .sp-stat-s { font-size: 13px; color: var(--sp-caption); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html.sp-on .sp-table { width: 100%; border: 1px solid var(--sp-line); border-radius: var(--sp-r-card); background: var(--sp-panel); overflow: clip; }
+  html.sp-on .sp-table table { width: 100%; border-collapse: collapse; }
+  html.sp-on .sp-table th { position: sticky; top: 64px; z-index: 2; height: 46px; padding: 0 16px; text-align: left; font-size: 13px; font-weight: 500; color: var(--sp-muted); background: var(--sp-panel); border-bottom: 1px solid var(--sp-line); white-space: nowrap; }
+  html.sp-on .sp-table td { height: 64px; padding: 0 16px; border-bottom: 1px solid var(--sp-line); font-size: 14px; color: var(--sp-ink); }
+  html.sp-on .sp-table tr:last-child td { border-bottom: 0; }
+  html.sp-on .sp-table .num { text-align: right; }
+  html.sp-on .sp-table tr.me td { background: var(--sp-row-hi); }
+  html.sp-on .sp-table tr.me td:first-child { box-shadow: inset 3px 0 0 var(--sp-accent); }
+  html.sp-on .sp-table tr.go { cursor: pointer; }
+  @media (hover: hover) { html.sp-on .sp-table tr.go:hover td { background: var(--sp-raised); } }
+  html.sp-on .sp-tn { font-weight: 600; font-size: 15px; color: var(--sp-ink); white-space: nowrap; }
+  html.sp-on .sp-tname { display: block; font-size: 13px; color: var(--sp-muted); margin-top: 2px; }
+  html.sp-on .sp-me { color: var(--sp-accent); font-size: 12px; font-weight: 500; margin-left: 10px; }
+  html.sp-on .sp-pill { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--sp-raised); color: var(--sp-secondary); font-size: 12px; font-weight: 500; }
+  html.sp-on .sp-red { color: var(--sp-red); }
+  html.sp-on .sp-blue { color: var(--sp-blue); }
+  html.sp-on .sp-win { color: var(--sp-positive); }
+  html.sp-on .sp-ml { color: var(--sp-accent); }
+  html.sp-on .sp-empty { padding: 40px 0; text-align: center; color: var(--sp-caption); }
+  html.sp-on .sp-star { width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--sp-caption); cursor: pointer; border-radius: 8px; flex: none; }
+  html.sp-on .sp-star.on { color: var(--sp-accent); }
+  html.sp-on .sp-star.on svg { fill: currentColor; }
+
+  /* The rest of the site's own boxes, on the same surfaces. */
+  html.ui-spec .detail-block, html.ui-spec .rw-block, html.ui-spec .home-card, html.ui-spec .set-group, html.ui-spec .vt-block, html.ui-spec .cmp-wrap,
+  html.ui-spec .vr-sec, html.ui-spec .stat-group, html.ui-spec .tournament-summary, html.ui-spec .bracket-wrapper {
+    background: var(--sp-panel); border: 1px solid var(--sp-line); border-radius: var(--sp-r-card);
+  }
+  html.ui-spec .detail-block, html.ui-spec .rw-block, html.ui-spec .set-group, html.ui-spec .vt-block { padding: 20px; }
+  html.ui-spec .detail-block-label, html.ui-spec .stat-group-label, html.ui-spec .theme-section-label, html.ui-spec .match-round-label, html.ui-spec .bracket-round-label {
+    font-size: 16px; font-weight: 600; color: var(--sp-ink);
+  }
+  html.ui-spec th { font-weight: 500; color: var(--sp-muted); }
+  html.ui-spec .error-box { border-radius: var(--sp-r-card); }
+  html.ui-spec .loading-spinner { border-color: var(--sp-line); border-top-color: var(--sp-accent); }
+  html.ui-spec .loading-text { color: var(--sp-muted); }
+
+  /* ── A phone: a bar on top, five tabs at the bottom, More as a sheet ── */
+  @media (max-width: 720px) {
+    html.sp-on body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important; }
+    html.sp-on .container { padding: 0 16px; }
+    html.sp-on .search-section { padding: 22px 0 24px; }
+    html.sp-on .sp-top-in { height: 56px; padding: 0 16px; gap: 10px; }
+    html.sp-on .sp-logo { font-size: 18px; }
+    html.sp-on .sp-nav, html.sp-on .sp-top .sp-desk, html.sp-on .sp-avatar, html.sp-on .sp-sep { display: none; }
+    html.sp-on .sp-top-r { margin-left: auto; }
+    html.sp-on .sp-season { font-size: 15px; color: var(--sp-ink); }
+    html.sp-on .sp-season .sp-cal { display: none; }
+    html.sp-on .sp-bottom { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 950;
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); background: color-mix(in srgb, var(--sp-canvas) 94%, transparent);
+      -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-top: 1px solid var(--sp-line); }
+    html.sp-on .sp-bottom button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 52px; padding: 0; border: 0; background: none; color: var(--sp-muted); font-size: 12px; font-weight: 500; cursor: pointer; }
+    html.sp-on .sp-bottom button svg { width: 22px; height: 22px; }
+    html.sp-on .sp-bottom button.on { color: var(--sp-accent); }
+    html.sp-on .sp-sheet-wrap { display: block; position: fixed; inset: 0; z-index: 940; pointer-events: none; }
+    html.sp-on .sp-sheet-wrap.open { pointer-events: auto; }
+    html.sp-on .sp-sheet-dim { position: absolute; inset: 0; background: rgba(0,0,0,0.55); opacity: 0; transition: opacity .2s; }
+    html.sp-on .sp-sheet-wrap.open .sp-sheet-dim { opacity: 1; }
+    html.sp-on .sp-sheet { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 20px calc(84px + env(safe-area-inset-bottom, 0px)); background: var(--sp-panel);
+      border-top: 1px solid var(--sp-line); border-radius: 20px 20px 0 0; transform: translateY(100%); transition: transform .22s ease; }
+    html.sp-on .sp-sheet-wrap.open .sp-sheet { transform: none; }
+    html.sp-on .sp-grab { width: 40px; height: 4px; border-radius: 2px; background: var(--sp-control); margin: 0 auto 14px; }
+    html.sp-on .sp-sheet-h { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--sp-line); }
+    html.sp-on .sp-sheet-h b { font-size: 24px; font-weight: 600; }
+    html.sp-on .sp-sheet-row { display: flex; align-items: center; gap: 16px; width: 100%; height: 66px; padding: 0; border: 0; border-bottom: 1px solid var(--sp-line); background: none; color: var(--sp-ink); font-size: 16px; text-align: left; cursor: pointer; }
+    html.sp-on .sp-sheet-row .sp-i { color: var(--sp-secondary); width: 22px; height: 22px; }
+    html.sp-on .sp-sheet-row .sp-chev { margin-left: auto; color: var(--sp-caption); }
+    html.sp-on .sp-h1 { font-size: 30px; }
+    html.sp-on .sp-stats { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 18px; }
+    html.sp-on .sp-stat { padding: 0 12px; }
+    html.sp-on .sp-stat:nth-child(3n + 1) { padding-left: 0; border-left: 0; }
+    html.sp-on .sp-stat-v { font-size: 24px; }
+    html.sp-on .sp-stat-k, html.sp-on .sp-stat-s { font-size: 12.5px; }
+    html.sp-on .sp-table th { top: 56px; padding: 0 10px; }
+    html.sp-on .sp-table td { height: 65px; padding: 0 10px; }
+    html.sp-on .sp-tabs { gap: 22px; }
+    html.sp-on .ui-chip { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  }
+
+  /* ── Scout ─────────────────────────────────────────────────────────── */
+  html.sp-on .sp-team-head { margin: 8px 0 22px; }
+  html.sp-on .sp-team-title { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  html.sp-on .sp-team-title .sp-h1 { font-size: 42px; }
+  html.sp-on .sp-team-name { font-size: 24px; color: var(--sp-secondary); }
+  html.sp-on .sp-team-title .sp-star { align-self: center; }
+  html.sp-on .sp-team-head .sp-sub .sp-i { width: 15px; height: 15px; }
+  html.sp-on .sp-tabs-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--sp-line); }
+  html.sp-on .sp-tabs-row .sp-tabs { border-bottom: 0; margin: 0; }
+  html.sp-on .sp-filter-slot { padding-bottom: 8px; }
+  html.sp-on .sp-filter-slot .ev-filter { margin: 0; }
+  html.sp-on .sp-filter-slot .ev-filter-label { display: none; }
+  html.ui-spec .ev-filter-bar { height: 36px; padding: 0 12px; border-radius: var(--sp-r-control); background: transparent; border: 1px solid var(--sp-control); color: var(--sp-ink); font-size: 13px; font-weight: 500; }
+  html.ui-spec .ev-filter-list { background: var(--sp-raised); border: 1px solid var(--sp-line); border-radius: 12px; }
+  html.sp-on .sp-filter-slot .ev-filter-list { right: 0; left: auto; }
+  html.sp-on .sp-scout-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px; }
+  html.sp-on .sp-scout-grid .sp-scores { order: -1; }
+  html.sp-on .sp-chart-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  html.sp-on .sp-legend { display: flex; gap: 16px; color: var(--sp-secondary); font-size: 13px; }
+  html.sp-on .sp-legend span { display: inline-flex; align-items: center; gap: 7px; }
+  html.sp-on .sp-k-own, html.sp-on .sp-k-opp { display: inline-block; width: 18px; height: 0; border-top: 2.6px solid var(--sp-accent); vertical-align: middle; margin-right: 6px; }
+  html.sp-on .sp-k-opp { border-top: 1.75px dashed var(--sp-muted); }
+  html.sp-on .sp-plot { position: relative; margin-top: 8px; }
+  html.sp-on .sp-svg { display: block; overflow: visible; touch-action: pan-y; }
+  html.sp-on .sp-gl { stroke: var(--sp-line); stroke-dasharray: 2 4; }
+  html.sp-on .sp-tick { fill: var(--sp-caption); font-size: 11.5px; }
+  html.sp-on .sp-own { fill: none; stroke: var(--sp-accent); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+  html.sp-on .sp-opp { fill: none; stroke: var(--sp-muted); stroke-width: 1.75; stroke-dasharray: 5 4; }
+  html.sp-on .sp-dot-s { fill: var(--sp-accent); }
+  html.sp-on .sp-dot-o { fill: var(--sp-panel); stroke: var(--sp-muted); stroke-width: 1.3; }
+  html.sp-on .sp-cross { stroke: var(--sp-accent); stroke-width: 1; visibility: hidden; }
+  html.sp-on .sp-svg.on .sp-cross { visibility: visible; }
+  html.sp-on .sp-tip { position: absolute; z-index: 3; min-width: 160px; padding: 10px 12px; background: var(--sp-raised); border: 1px solid var(--sp-line); border-radius: 10px; box-shadow: 0 12px 30px rgba(0,0,0,0.4); pointer-events: none; font-size: 13px; display: grid; gap: 3px; }
+  html.sp-on .sp-tip[hidden] { display: none; }
+  html.sp-on .sp-tip .sp-i { width: 14px; height: 14px; vertical-align: -2px; }
+  html.sp-on .sp-bars { display: grid; gap: 15px; }
+  html.sp-on .sp-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(70px, 1fr) 34px; align-items: center; gap: 14px; font-size: 14px; }
+  html.sp-on .sp-bar-k { color: var(--sp-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html.sp-on .sp-bar-t { height: 6px; border-radius: 3px; background: var(--sp-raised); overflow: hidden; }
+  html.sp-on .sp-bar-t i { display: block; height: 100%; border-radius: 3px; background: var(--sp-accent); }
+  html.sp-on .sp-bar-v { text-align: right; font-weight: 500; }
+  html.sp-on .sp-bar-v.none { color: var(--sp-caption); font-weight: 400; }
+  html.sp-on .sp-track-note { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--sp-line); color: var(--sp-caption); font-size: 13px; }
+  html.sp-on .sp-track-note:empty { display: none; }
+  html.sp-on .sp-link { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--sp-accent); font-size: 13px; font-weight: 500; cursor: pointer; }
+  html.sp-on .sp-link .sp-i { width: 14px; height: 14px; }
+  html.sp-on .sp-pros { margin-top: 28px; }
+  html.sp-on .sp-pros .sp-chart-h { border-bottom: 1px solid var(--sp-line); padding-bottom: 12px; justify-content: flex-start; gap: 18px; }
+  html.sp-on .sp-pros ul { list-style: none; margin: 6px 0 0; padding: 0; }
+  html.sp-on .sp-pros li { display: flex; gap: 14px; padding: 9px 0; color: var(--sp-secondary); font-size: 14.5px; }
+  html.sp-on .sp-pros li b { width: 12px; flex: none; font-weight: 500; }
+  html.sp-on .sp-pros li.up b { color: var(--sp-positive); }
+  html.sp-on .sp-pros li.down b { color: var(--sp-caution); }
+  html.sp-on .sp-scroll { overflow-x: auto; }
+  html.sp-on .sp-score { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--sp-secondary); }
+  html.sp-on .sp-score b { font-weight: 500; color: var(--sp-ink); }
+  html.sp-on .sp-score.w b { font-weight: 700; }
+  html.sp-on .sp-score .sp-i, html.sp-on .sp-win .sp-i { width: 15px; height: 15px; color: var(--sp-positive); }
+  html.sp-on .sp-scout .sp-pane[data-pane="matches"], html.sp-on .sp-scout .sp-pane[data-pane="stats"] { margin-top: 20px; }
+  @media (max-width: 720px) {
+    html.sp-on .sp-team-title { gap: 10px; }
+    html.sp-on .sp-team-title .sp-h1 { font-size: 31px; }
+    html.sp-on .sp-team-name { font-size: 22px; }
+    html.sp-on .sp-tabs-row { flex-wrap: wrap; }
+    html.sp-on .sp-scout-grid { grid-template-columns: 1fr; }
+    html.sp-on .sp-scout-grid .sp-scores { order: 0; }
+    html.sp-on .sp-chart { padding: 18px 16px; }
+    html.sp-on .sp-legend { gap: 10px; font-size: 12px; }
+  }
+
+  /* Scout's search: a bar at the top right, as in the spec's header. */
+  html.sp-on #tab-scout > .controls-row { justify-content: flex-end; flex-wrap: nowrap; }
+  html.sp-on #tab-scout > .controls-row .input-label { display: none; }
+  html.sp-on #tab-scout > .controls-row .input-wrap:first-child { flex: 0 1 340px !important; }
+  html.sp-on #tab-scout > .controls-row .input-wrap { flex: 0 0 auto !important; min-width: 150px !important; }
+  html.sp-on #tab-scout > .controls-row #detailTeamInput { padding-left: 40px; background: var(--sp-panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394939F' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4.5 4.5'/%3E%3C/svg%3E") no-repeat 13px 50% / 17px; }
+
+  /* Compare teams */
+  html.sp-on .sp-cmp-act { display: flex; align-items: center; gap: 10px; }
+  html.sp-on .sp-cmp-nav { display: none; align-items: center; gap: 4px; color: var(--sp-secondary); font-size: 14px; }
+  html.sp-on .sp-cmp-wrap { overflow-x: auto; }
+  html.sp-on .sp-cmp-t { width: 100%; border-collapse: collapse; }
+  html.sp-on .sp-cmp-t th, html.sp-on .sp-cmp-t td { padding: 10px 18px; border-bottom: 1px solid var(--sp-line); text-align: right; vertical-align: middle; font-weight: 400; }
+  html.sp-on .sp-cmp-t th.lbl { text-align: left; padding-left: 0; color: var(--sp-secondary); font-size: 14px; white-space: nowrap; width: 22%; }
+  html.sp-on .sp-cmp-t thead th { padding-top: 18px; padding-bottom: 14px; }
+  html.sp-on .sp-cmp-t thead .sp-tn { display: block; font-size: 20px; }
+  html.sp-on .sp-cmp-t thead .first .sp-tn { color: var(--sp-accent); }
+  html.sp-on .sp-cmp-t .first { background: var(--sp-selected); }
+  html.sp-on .sp-cmp-t td b { display: block; font-size: 16px; font-weight: 500; color: var(--sp-ink); }
+  html.sp-on .sp-cmp-t td span { display: block; font-size: 12.5px; color: var(--sp-caption); }
+  html.sp-on .sp-cmp-t tr.sec th, html.sp-on .sp-cmp-t tr.sec td { padding-top: 22px; border-bottom: 0; }
+  html.sp-on .sp-cmp-t tr.pr th, html.sp-on .sp-cmp-t tr.pr td { border-bottom: 0; padding-top: 6px; padding-bottom: 6px; font-size: 13px; }
+  html.sp-on .sp-cmp-t tr.pr td { display: table-cell; }
+  html.sp-on .sp-cmp-t tr.pr td b { display: inline-block; width: 30px; font-size: 13.5px; }
+  html.sp-on .sp-cbar { display: inline-block !important; width: calc(100% - 44px); max-width: 120px; height: 6px; border-radius: 3px; background: var(--sp-raised); vertical-align: middle; margin-right: 10px; overflow: hidden; }
+  html.sp-on .sp-cbar i { display: block; height: 100%; border-radius: 3px; background: var(--sp-accent); }
+  html.sp-on .sp-cmp-trk td { font-size: 14px; color: var(--sp-ink); }
+  @media (min-width: 721px) { html.sp-on .sp-cmp-t .off { display: table-cell; } }
+  @media (max-width: 720px) {
+    html.sp-on .sp-cmp-nav { display: inline-flex; }
+    html.sp-on .sp-cmp-t .off { display: none; }
+    html.sp-on .sp-cmp-t th, html.sp-on .sp-cmp-t td { padding: 9px 10px; }
+    html.sp-on .sp-cmp-t th.lbl { width: auto; font-size: 13.5px; }
+    html.sp-on .sp-cmp-t thead .sp-tn { font-size: 18px; }
+  }
+
+  /* ── Tournament ────────────────────────────────────────────────────── */
+  html.sp-on #tab-tournament > .controls-row { justify-content: flex-end; flex-wrap: nowrap; }
+  html.sp-on #tab-tournament > .controls-row .input-label { display: none; }
+  html.sp-on #tab-tournament > .controls-row .input-wrap:first-child { flex: 0 1 340px !important; }
+  html.sp-on #tab-tournament > .controls-row .input-wrap { flex: 0 0 auto !important; min-width: 150px !important; }
+  html.sp-on #tab-tournament > .controls-row #tournamentInput { padding-left: 40px; background: var(--sp-panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394939F' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4.5 4.5'/%3E%3C/svg%3E") no-repeat 13px 50% / 17px; }
+  html.sp-on .tournament-summary { background: none; border: 0; padding: 0; margin: 10px 0 22px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 24px; }
+  html.sp-on .tournament-summary-name { flex: 1 1 100%; font-size: 36px; line-height: 1.15; font-weight: 600; color: var(--sp-ink); }
+  html.sp-on .tournament-summary-count { flex: 1; color: var(--sp-muted); font-size: 13.5px; }
+  html.sp-on .tournament-summary-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  html.sp-on .tournament-summary-actions .input-label { display: none; }
+  html.ui-spec .t-nav { margin-bottom: 0; }
+  html.ui-spec .t-nav .t-nav-link, html.ui-spec .t-nav .t-switch, html.ui-spec .t-nav .vt-link { align-self: center; padding: 0 0 12px; font-size: 13px; color: var(--sp-muted); background: none; border: 0; }
+  html.ui-spec .t-switch-label { color: var(--sp-muted); }
+  html.sp-on .info-bar { display: none; }
+  html.sp-on .tournament-teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
+  html.sp-on .tournament-team-tag { position: relative; display: block; padding: 18px 20px; background: var(--sp-panel); border: 1px solid var(--sp-line); border-radius: var(--sp-r-card); cursor: pointer; }
+  html.sp-on .tournament-team-tag.sp-mine { background: var(--sp-selected); border-color: color-mix(in srgb, var(--sp-accent) 55%, var(--sp-line)); }
+  @media (hover: hover) { html.sp-on .tournament-team-tag:hover { border-color: var(--sp-control); } }
+  html.sp-on .tt-row1 { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; column-gap: 8px; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--sp-line); }
+  html.sp-on .tt-num { font-size: 20px; font-weight: 600; color: var(--sp-ink); }
+  html.sp-on .tt-name { grid-column: 1 / 4; grid-row: 2; font-size: 13.5px; color: var(--sp-muted); }
+  html.sp-on .tt-row1 .sp-star { grid-column: 4; grid-row: 1; justify-self: end; margin: -6px -8px 0 0; }
+  html.sp-on .tt-row1 .grade-badge { font-size: 11px; }
+  html.sp-on .tt-row2 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  html.sp-on .tt-stat { display: flex; flex-direction: column; gap: 4px; font-size: 16px; font-weight: 500; color: var(--sp-ink); }
+  html.sp-on .tt-stat-label { font-size: 12.5px; font-weight: 400; color: var(--sp-caption); }
+  html.sp-on .tournament-teams.sp-list { grid-template-columns: 1fr; gap: 0; border: 1px solid var(--sp-line); border-radius: var(--sp-r-card); overflow: hidden; }
+  html.sp-on .tournament-teams.sp-list .tournament-team-tag { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 2fr); align-items: center; border: 0; border-bottom: 1px solid var(--sp-line); border-radius: 0; padding: 12px 18px; }
+  html.sp-on .tournament-teams.sp-list .tt-row1 { border: 0; margin: 0; padding: 0; }
+  html.sp-on .tournament-teams.sp-list .tt-row2 { order: -1; grid-column: 2; }
+  html.sp-on .sp-seg { display: inline-flex; border: 1px solid var(--sp-control); border-radius: var(--sp-r-control); padding: 2px; }
+  html.sp-on .sp-seg .sp-ico { width: 32px; height: 30px; }
+  html.sp-on .sp-seg .sp-ico.on { background: var(--sp-raised); color: var(--sp-ink); }
+  html.sp-on .sp-selbtn { position: relative; }
+  html.sp-on .sp-selbtn select { appearance: none; -webkit-appearance: none; background: none; border: 0; height: auto; padding: 0 2px; color: inherit; font: inherit; cursor: pointer; box-shadow: none; }
+  html.sp-on .sp-at { display: inline-block; min-width: 64px; margin-right: 14px; padding: 2px 6px; border-radius: 6px; font-weight: 500; white-space: nowrap; }
+  html.sp-on .sp-at.red { color: var(--sp-red); }
+  html.sp-on .sp-at.blue { color: var(--sp-blue); }
+  html.sp-on .sp-at.me { background: color-mix(in srgb, currentColor 14%, transparent); }
+  html.sp-on .sp-at:not(.red):not(.blue).me { color: var(--sp-accent); }
+  html.sp-on .sp-adot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
+  html.sp-on .sp-adot.red { background: var(--sp-red); }
+  html.sp-on .sp-adot.blue { background: var(--sp-blue); }
+  html.sp-on .sp-table .ctr { text-align: center; }
+  html.sp-on .sp-sc { display: inline-grid; grid-template-columns: 18px 34px 14px 34px 18px; align-items: center; justify-items: center; }
+  html.sp-on .sp-sc b { font-weight: 400; color: var(--sp-secondary); font-size: 15px; }
+  html.sp-on .sp-sc b.w { font-weight: 700; color: var(--sp-ink); }
+  html.sp-on .sp-ck { width: 15px; height: 15px; color: var(--sp-positive); }
+  html.sp-on .sp-table td .sp-link .sp-i { width: 13px; height: 13px; fill: currentColor; stroke: none; }
+  html.sp-on .sp-phone-only { display: none; }
+  html.sp-on .sp-mcards { display: grid; gap: 12px; }
+  html.sp-on .sp-mcard { background: var(--sp-panel); border: 1px solid var(--sp-line); border-radius: var(--sp-r-card); padding: 14px 16px; }
+  html.sp-on .sp-mcard-h { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  html.sp-on .sp-mcard-h b { font-weight: 600; font-size: 16px; }
+  html.sp-on .sp-mcard-h .sp-cap { margin-left: auto; }
+  html.sp-on .sp-play { width: 30px; height: 30px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--sp-selected); color: var(--sp-accent); cursor: pointer; }
+  html.sp-on .sp-play .sp-i { width: 13px; height: 13px; fill: currentColor; stroke: none; }
+  html.sp-on .sp-mrow { display: grid; grid-template-columns: 46px 1fr auto 40px; align-items: center; gap: 6px; padding: 5px 0 5px 10px; font-size: 16px; }
+  html.sp-on .sp-mrow.red { box-shadow: inset var(--sp-marker-red) 0 0 var(--sp-red); }
+  html.sp-on .sp-mrow.blue { box-shadow: inset var(--sp-marker-blue) 0 0 var(--sp-blue); }
+  html.sp-on .sp-mrow .sp-side { font-size: 14px; }
+  html.sp-on .sp-mrow.red .sp-side { color: var(--sp-red); }
+  html.sp-on .sp-mrow.blue .sp-side { color: var(--sp-blue); }
+  html.sp-on .sp-mrow .sp-mteams .sp-at { min-width: 0; margin-right: 10px; padding: 0 4px; color: var(--sp-ink); }
+  html.sp-on .sp-mrow b { text-align: right; font-weight: 400; color: var(--sp-secondary); }
+  html.sp-on .sp-mrow b.w { font-weight: 700; color: var(--sp-ink); }
+  html.sp-on .sp-wc { display: inline-flex; align-items: center; gap: 10px; }
+  html.sp-on .sp-wbar { display: flex; gap: 3px; width: 130px; height: 6px; }
+  html.sp-on .sp-wbar i { display: block; height: 100%; border-radius: 3px; }
+  html.sp-on .sp-wbar i.red { background: var(--sp-red); }
+  html.sp-on .sp-wbar i.blue { background: var(--sp-blue); }
+  html.sp-on .sp-wbar.none { background: var(--sp-raised); border-radius: 3px; }
+  html.sp-on .sp-mcard > .sp-wbar { width: 100%; margin-top: 10px; }
+  html.sp-on .sp-drag { width: 28px; color: var(--sp-caption); cursor: grab; }
+  html.sp-on .sp-picks tr.sp-picked td { opacity: 0.5; }
+  html.sp-on .sp-picks .sp-ico:disabled { opacity: 0.3; cursor: default; }
+  html.sp-on .sp-model { margin-top: 28px; }
+  html.sp-on .sp-model > summary { cursor: pointer; color: var(--sp-secondary); font-weight: 500; padding: 10px 0; }
+  /* Skills, awards, bracket: the app's own, on the spec's surfaces. */
+  html.ui-spec #tournamentResults table { width: 100%; border-collapse: collapse; background: var(--sp-panel); border: 1px solid var(--sp-line); border-radius: var(--sp-r-card); overflow: hidden; }
+  html.ui-spec #tournamentResults th { height: 46px; padding: 0 16px; font-size: 13px; text-align: left; border-bottom: 1px solid var(--sp-line); }
+  html.ui-spec #tournamentResults td { height: 56px; padding: 0 16px; border-bottom: 1px solid var(--sp-line); font-size: 14px; }
+  html.ui-spec .bracket-wrapper { padding: 16px; }
+  @media (max-width: 720px) {
+    html.sp-on #tab-tournament > .controls-row, html.sp-on #tab-scout > .controls-row { flex-wrap: wrap; }
+    html.sp-on .tournament-summary-name { font-size: 26px; }
+    html.sp-on .sp-desk-only { display: none !important; }
+    html.sp-on .sp-phone-only { display: grid; }
+    html.sp-on .tournament-teams { grid-template-columns: 1fr; }
+    html.sp-on .ui-spec .t-nav .t-nav-btn:nth-of-type(n+5) { display: none; }
+    html.ui-spec .t-nav:not(.more-open) .t-nav-btn:nth-of-type(n+5):not(.active):not(.t-more-btn) { display: none; }
+    html.sp-on .sp-at { min-width: 0; margin-right: 8px; }
+  }
+
+  /* ── My team ───────────────────────────────────────────────────────── */
+  html.sp-on .sp-home .sp-h1-row { align-items: flex-start; }
+  html.sp-on .sp-next { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; align-items: center; gap: 24px; padding: 24px; margin-bottom: 32px; }
+  html.sp-on .sp-next-name { font-size: 24px; font-weight: 600; margin: 6px 0; }
+  html.sp-on .sp-next-when div { display: flex; align-items: center; gap: 10px; color: var(--sp-secondary); }
+  html.sp-on .sp-next .sp-cap .sp-i { width: 14px; height: 14px; vertical-align: -2px; }
+  html.sp-on .sp-home-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 40px; }
+  html.sp-on .sp-qlinks button { display: flex; align-items: center; gap: 14px; width: 100%; height: 56px; padding: 0 4px; border: 0; border-top: 1px solid var(--sp-line); background: none; color: var(--sp-ink); font-size: 14.5px; cursor: pointer; text-align: left; }
+  html.sp-on .sp-qlinks button:last-child { border-bottom: 1px solid var(--sp-line); }
+  html.sp-on .sp-qlinks .sp-i { color: var(--sp-secondary); }
+  html.sp-on .sp-qlinks .sp-chev { margin-left: auto; color: var(--sp-caption); }
+  html.sp-on .home-card { background: var(--sp-panel); }
+  /* ── Settings ──────────────────────────────────────────────────────── */
+  html.sp-on #tab-settings { display: none; }
+  html.sp-on #tab-settings.active { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 16px; align-items: start; }
+  html.sp-on #tab-settings > * { grid-column: 1 / -1; }
+  html.sp-on #tab-settings > .set-group { grid-column: auto; margin: 0; }
+  html.sp-on #tab-settings > .set-group.sp-appear { grid-column: 2; grid-row: 2 / span 2; }
+  html.ui-spec .set-h { font-size: 17px; font-weight: 600; color: var(--sp-ink); margin: 0 0 12px; }
+  html.ui-spec .set-p { color: var(--sp-secondary); }
+  html.sp-on .sp-mode { padding: 3px; }
+  html.sp-on .sp-mode button { height: 30px; padding: 0 18px; border: 0; border-radius: 7px; background: none; color: var(--sp-muted); font-size: 13px; font-weight: 500; cursor: pointer; }
+  html.sp-on .sp-mode button.on { background: var(--sp-raised); color: var(--sp-ink); }
+  html.sp-on .sp-swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; margin-top: 6px; }
+  html.sp-on .sp-sw { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 6px; border: 0; border-radius: var(--sp-r-control); background: none; color: var(--sp-secondary); font-size: 14px; cursor: pointer; text-align: left; }
+  html.sp-on .sp-sw i { position: relative; width: 22px; height: 22px; border-radius: 50%; flex: none; display: grid; place-items: center; font-style: normal; font-size: 10px; font-weight: 600; color: var(--sp-ink); border: 1px solid var(--sp-line); }
+  html.sp-on .sp-sw.on { color: var(--sp-ink); }
+  html.sp-on .sp-sw.on i { box-shadow: 0 0 0 2px var(--sp-panel), 0 0 0 4px var(--sp-accent); }
+  html.sp-on .sp-sw i .sp-i { position: absolute; width: 14px; height: 14px; color: #1B1329; stroke-width: 2.4; }
+  @media (hover: hover) { html.sp-on .sp-sw:hover { background: var(--sp-raised); } }
+  html.sp-on .sp-appear .sp-note { display: flex; align-items: center; gap: 8px; padding-top: 14px; border-top: 1px solid var(--sp-line); }
+  html.sp-on .sp-appear .sp-note .sp-i { width: 15px; height: 15px; }
+  /* ── Skills rankings, Jumper, Finder, Favorites: their own, restyled ── */
+  html.ui-spec .skills-row, html.ui-spec .skills-table-row { border-radius: 0; }
+  html.ui-spec #skillsTableWrap, html.ui-spec #favsResults .fav-card, html.ui-spec .fav-row { border-radius: var(--sp-r-card); }
+  html.ui-spec .fav-card { background: var(--sp-panel); border: 1px solid var(--sp-line); border-radius: var(--sp-r-card); }
+  html.ui-spec .rw-event, html.ui-spec .rw-match, html.ui-spec .rw-row { background: var(--sp-panel); border: 1px solid var(--sp-line); border-radius: var(--sp-r-control); }
+  html.ui-spec .rw-event.active, html.ui-spec .rw-match.active { border-color: color-mix(in srgb, var(--sp-accent) 55%, var(--sp-line)); background: var(--sp-selected); }
+  @media (max-width: 720px) {
+    html.sp-on .sp-next { grid-template-columns: 1fr; gap: 12px; padding: 18px; }
+    html.sp-on .sp-home-grid { grid-template-columns: 1fr; gap: 28px; }
+    html.sp-on .sp-home .sp-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    html.sp-on .sp-home .sp-stat:nth-child(n+4) { display: none; }
+    html.sp-on #tab-settings.active { grid-template-columns: 1fr; }
+    html.sp-on #tab-settings > .set-group.sp-appear { grid-column: auto; grid-row: auto; }
+    html.sp-on .sp-swatches { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+    html.sp-on .sp-sw { justify-content: center; padding: 0; height: 44px; }
+    html.sp-on .sp-sw span { display: none; }
+    html.sp-on .sp-sw i { width: 34px; height: 34px; font-size: 12px; }
+  }
+  /* ══ ?ui=spec end ═══════════════════════════════════════════════════════ */
   /* Which look this is, and the way back. */
   .ui-chip { position: fixed; right: 14px; bottom: 14px; z-index: 60; display: flex; gap: 10px; align-items: center;
     background: var(--card2); color: var(--text-dim); border: 1px solid var(--border); border-radius: 999px;
@@ -4529,7 +5014,7 @@ function rwMergePublished(eid, local) {
 // One release number across index.html, proxy.js and sw.js, so the debug page
 // can prove all three are the versions you just deployed. Bump all three
 // together; a mismatch means one of the files didn't land.
-const APP_BUILD = 'v218';
+const APP_BUILD = 'v219';
 
 const vsDebug = {
   errors: [],        // last few failed API calls
@@ -7541,6 +8026,995 @@ function applyTheme(name) {
   document.getElementById('themeDropdown').classList.remove('open');
   lsSet('vex_theme', name);
 }
+
+// ══ ?ui=spec begin ═══════════════════════════════════════════════════════
+// v219: the look from the owner's design spec (see the CSS block of the same
+// name). specLook() runs once the page is parsed, before the app's own
+// start-up, when ?ui=spec is on. It moves nothing the app needs out of the
+// page: it hides the old header and tab strip, adds its own bars, and draws
+// some pages its own way from the same data (each such drawing is wrapped so
+// that if it fails, the app's own drawing stays).
+const SPEC = { on: false };
+const SPEC_ACCENTS = ['lavender', 'purple', 'orchid', 'pink', 'apricot', 'orange', 'gold', 'yellow', 'lime', 'green', 'mint', 'sage', 'sand', 'taupe', 'grey', 'red', 'blue'];
+// A theme's name ('dark-lavender', 'light-blue', 'red') as the spec's two settings.
+function specThemeParts(name) {
+  name = String(name || 'dark-grey');
+  const mode = /^light-/.test(name) ? 'light' : 'dark';
+  let acc = name === 'red' ? 'red' : name.replace(/^(dark|light)-/, '');
+  if (!SPEC_ACCENTS.includes(acc)) acc = 'grey';
+  return { mode, acc };
+}
+function specThemeName(mode, acc) { return mode === 'dark' && acc === 'red' ? 'red' : `${mode}-${acc}`; }
+function specApplyAttrs() {
+  const p = specThemeParts(lsGet('vex_theme') || 'dark-grey');
+  document.documentElement.dataset.mode = p.mode;
+  document.documentElement.dataset.accent = p.acc;
+}
+
+const SP_I = {
+  home: '<path d="M4 11l8-6.5 8 6.5M6 9.5V19h12V9.5"/>',
+  star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.9l-5.3 2.7 1-5.8-4.2-4.1 5.9-.9z"/>',
+  scout: '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><circle cx="12" cy="12" r="3.2"/>',
+  trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8.5 20h7"/>',
+  more: '<circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/>',
+  bars: '<path d="M5 20V12M12 20V5M19 20v-5"/>',
+  play: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M10.5 9.5v5l4-2.5z"/>',
+  compass: '<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.2"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>',
+  cal: '<rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+  down: '<path d="M7 10l5 5 5-5"/>',
+  up: '<path d="M7 14l5-5 5 5"/>',
+  right: '<path d="M10 7l5 5-5 5"/>',
+  left: '<path d="M14 7l-5 5 5 5"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  compare: '<rect x="4" y="4.5" width="6.5" height="15" rx="1.5"/><rect x="13.5" y="4.5" width="6.5" height="15" rx="1.5"/>',
+  pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+  users: '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M15.5 5.8a3 3 0 0 1 0 5.6M17.5 14a5.5 5.5 0 0 1 3 5"/>',
+  filter: '<path d="M4 6.5h16M7 12h10M10 17.5h4"/>',
+  sort: '<path d="M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  ext: '<path d="M8 16L16 8M9.5 8H16v6.5"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+  list: '<path d="M8.5 6.5H20M8.5 12H20M8.5 17.5H20M4 6.5h.5M4 12h.5M4 17.5h.5"/>',
+  target: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5"/>',
+  medal: '<circle cx="12" cy="9" r="5"/><path d="M9 13.2L7.5 21l4.5-2.5 4.5 2.5-1.5-7.8"/>',
+  pencil: '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>',
+  drag: '<circle cx="9" cy="7" r="1"/><circle cx="15" cy="7" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="17" r="1"/><circle cx="15" cy="17" r="1"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  tri: '<path d="M8 5.5v13l10-6.5z"/>',
+  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>'
+};
+const spI = (k, cls) => `<svg class="sp-i${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${SP_I[k] || ''}</svg>`;
+const SP_LOGO = '<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M1.5 4h6.2L13 15.6 18.3 4h6.2L14.8 23h-3.6z" style="fill:var(--sp-accent)"/><path d="M7.7 4h3.6L13 7.9 14.7 4h3.6L13 15.6z" style="fill:color-mix(in srgb, var(--sp-accent) 55%, var(--sp-canvas))"/></svg>';
+
+const SP_TABS = [['home', 'My team'], ['scout', 'Scout'], ['skills', 'Skills rankings'], ['tournament', 'Tournament'], ['rewatch', 'Jumper'], ['simulator', 'Finder']];
+const SP_BOTTOM = [['home', 'My team', 'home'], ['favs', 'Favorites', 'star'], ['scout', 'Scout', 'scout'], ['tournament', 'Tournament', 'trophy']];
+const SP_MORE = [['skills', 'Skills rankings', 'bars'], ['rewatch', 'Jumper', 'play'], ['simulator', 'Finder', 'compass'], ['info', 'Info', 'info'], ['settings', 'Settings', 'gear']];
+const SP_TITLES = { skills: 'Skills rankings', rewatch: 'Jumper', simulator: 'Finder', settings: 'Settings', info: 'Info', favs: 'Favorites', scout: 'Scout', tournament: 'Tournament', home: 'My team' };
+const SP_SEASON_IDS = ['detailSeasonSelect', 'skillsSeasonSelect', 'tournamentSeasonSelect', 'rwSeasonSelect', 'simSeasonSelect', 'seasonSelect'];
+
+// "VRC 2025-2026: Push Back" or "2025-2026" → "2025–26"
+function specSeasonShort(name) {
+  const m = String(name || '').match(/(20\d\d)\s*[-–]\s*(20)?(\d\d)/);
+  return m ? `${m[1]}–${m[3]}` : String(name || '');
+}
+function specActiveTab() {
+  const b = document.querySelector('.tabs-nav .tab-btn.active');
+  return b ? b.dataset.tab : 'scout';
+}
+function specGo(tab) {
+  specSheet(false);
+  try { switchTab(tab); } catch (e) {}
+}
+function specSheet(open) {
+  const w = document.getElementById('spSheet');
+  if (!w) return;
+  w.classList.toggle('open', !!open);
+  w.setAttribute('aria-hidden', open ? 'false' : 'true');
+  if (open) { const b = w.querySelector('.sp-sheet-row'); if (b) b.focus(); }
+  else if (w._from) { try { w._from.focus(); } catch (e) {} w._from = null; }
+}
+function specSyncNav() {
+  const t = specActiveTab();
+  document.querySelectorAll('[data-sp-tab]').forEach(b => b.classList.toggle('on', b.dataset.spTab === t || (b.dataset.spTab === 'more' && SP_MORE.some(m => m[0] === t))));
+  specPanelHead();
+}
+// One season for the whole site: the top bar's picker sets every page's.
+function specSeasonFill() {
+  const sel = document.getElementById('spSeasonSel'), src = document.getElementById('detailSeasonSelect');
+  if (!sel || !src) return;
+  sel.innerHTML = [...src.options].map(o => `<option value="${esc(o.value)}"${o.value === src.value ? ' selected' : ''}>${esc(specSeasonShort(o.textContent))}</option>`).join('');
+  const lab = document.getElementById('spSeasonLab');
+  if (lab) lab.textContent = specSeasonShort(src.options[src.selectedIndex] ? src.options[src.selectedIndex].textContent : '');
+}
+function specSeasonPick(v) {
+  try { _seasonUserPicked = true; } catch (e) {}
+  for (const id of SP_SEASON_IDS) {
+    const s = document.getElementById(id);
+    if (s && [...s.options].some(o => o.value === v) && s.value !== v) { s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }
+  }
+  specSeasonFill();
+  // The page in view, if it shows something, is shown again for that season.
+  const t = specActiveTab();
+  try {
+    if (t === 'scout' && document.getElementById('detailResults').children.length) runDetailedScout();
+    else if (t === 'skills' && document.getElementById('skillsTableWrap').children.length) loadSkillsRankings();
+    else if (t === 'tournament' && document.getElementById('tournamentResults').children.length) findTournament();
+    else if (t === 'rewatch' && document.getElementById('rwResults').children.length) rewatchLoadTeam();
+    else if (t === 'home') homeRender();
+  } catch (e) {}
+}
+// The pages with a plain heading get the page's name as one.
+function specPanelHead() {
+  for (const tab of ['skills', 'rewatch', 'simulator', 'settings', 'info', 'favs']) {
+    const p = document.getElementById('tab-' + tab);
+    if (!p || p.querySelector(':scope > .sp-h1-row')) continue;
+    const row = document.createElement('div');
+    row.className = 'sp-h1-row';
+    row.innerHTML = `<div><h1 class="sp-h1">${esc(SP_TITLES[tab])}</h1><div class="sp-sub" id="spSub-${tab}"></div></div><div class="sp-h1-act" id="spAct-${tab}"></div>`;
+    p.insertBefore(row, p.firstChild);
+  }
+}
+function specAvatar() {
+  const a = document.getElementById('spAvatar');
+  if (!a) return;
+  const n = vsMyTeam();
+  a.hidden = !n;
+  a.title = n ? `My team: ${n}` : '';
+  const name = SPEC.myName || '';
+  a.textContent = (name.trim()[0] || (n || '?').replace(/\d/g, '')[0] || n[0] || '?').toUpperCase();
+}
+
+function specLook() {
+  if (SPEC.on) return;
+  SPEC.on = true;
+  const d = document, root = d.documentElement;
+  specApplyAttrs();
+  // The shell
+  const top = d.createElement('div');
+  top.className = 'sp-top';
+  top.innerHTML = `<div class="sp-top-in">
+      <button class="sp-logo" type="button" onclick="specGo(vsIsPhone() ? 'favs' : 'home')" aria-label="VEX Scout: my team">${SP_LOGO}<span>VEX Scout</span></button>
+      <nav class="sp-nav" aria-label="Pages">${SP_TABS.map(([t, l]) => `<button type="button" data-sp-tab="${t}" onclick="specGo('${teamAttr(t)}')">${l}</button>`).join('')}</nav>
+      <div class="sp-top-r">
+        <label class="sp-season" title="Season">${spI('cal', 'sp-cal')}<span id="spSeasonLab"></span>${spI('down')}
+          <select id="spSeasonSel" aria-label="Season" onchange="specSeasonPick(this.value)"></select></label>
+        <span class="sp-sep"></span>
+        <button class="sp-ico sp-desk" type="button" data-sp-tab="favs" onclick="specGo('favs')" title="Favorites" aria-label="Favorites">${spI('star')}</button>
+        <button class="sp-ico sp-desk" type="button" data-sp-tab="info" onclick="specGo('info')" title="Info" aria-label="Info">${spI('info')}</button>
+        <button class="sp-ico" type="button" data-sp-tab="settings" onclick="specGo('settings')" title="Settings" aria-label="Settings">${spI('gear')}</button>
+        <button class="sp-avatar" id="spAvatar" type="button" onclick="specGo('home')" hidden></button>
+      </div></div>`;
+  d.body.insertBefore(top, d.body.firstChild);
+  const bottom = d.createElement('nav');
+  bottom.className = 'sp-bottom';
+  bottom.setAttribute('aria-label', 'Pages');
+  bottom.innerHTML = SP_BOTTOM.map(([t, l, i]) => `<button type="button" data-sp-tab="${t}" onclick="specGo('${teamAttr(t)}')">${spI(i)}<span>${l}</span></button>`).join('') +
+    `<button type="button" data-sp-tab="more" aria-haspopup="dialog" onclick="document.getElementById('spSheet')._from=this;specSheet(true)">${spI('more')}<span>More</span></button>`;
+  d.body.appendChild(bottom);
+  const sheet = d.createElement('div');
+  sheet.className = 'sp-sheet-wrap';
+  sheet.id = 'spSheet';
+  sheet.setAttribute('aria-hidden', 'true');
+  sheet.innerHTML = `<div class="sp-sheet-dim" onclick="specSheet(false)"></div>
+    <div class="sp-sheet" role="dialog" aria-label="More pages"><div class="sp-grab"></div>
+      <div class="sp-sheet-h"><b>More</b><button class="sp-ico" type="button" onclick="specSheet(false)" aria-label="Close">${spI('x')}</button></div>
+      ${SP_MORE.map(([t, l, i]) => `<button class="sp-sheet-row" type="button" onclick="specGo('${teamAttr(t)}')">${spI(i)}<span>${l}</span>${spI('right', 'sp-chev')}</button>`).join('')}
+    </div>`;
+  d.body.appendChild(sheet);
+  d.addEventListener('keydown', e => { if (e.key === 'Escape') specSheet(false); });
+
+  // Each page's own season box steps aside for the top bar's.
+  for (const id of SP_SEASON_IDS) {
+    const s = d.getElementById(id), w = s && s.closest('.input-wrap');
+    if (w) w.classList.add('sp-hide');
+  }
+  // The first heading of each page says what the top bar's tab already says.
+  d.querySelectorAll('.tab-panel').forEach(p => {
+    const l = p.querySelector(':scope > .section-label, :scope > .section-label-row > .section-label');
+    if (l) l.classList.add('sp-dup');
+  });
+  const src = d.getElementById('detailSeasonSelect');
+  if (src) {
+    specSeasonFill();
+    new MutationObserver(specSeasonFill).observe(src, { childList: true });
+    src.addEventListener('change', specSeasonFill);
+  }
+  new MutationObserver(specSyncNav).observe(d.querySelector('.tabs-nav'), { subtree: true, attributes: true, attributeFilter: ['class'] });
+  specSyncNav();
+  specAvatar();
+
+  // The theme: the spec's two settings follow whatever is picked.
+  const applyTheme0 = window.applyTheme;
+  window.applyTheme = function (name) {
+    const r = applyTheme0.apply(this, arguments);
+    specApplyAttrs();
+    try { specSettingsDraw(); } catch (e) {}
+    return r;
+  };
+  const myTeamApply0 = window.myTeamApply;
+  window.myTeamApply = function () {
+    const r = myTeamApply0.apply(this, arguments);
+    specAvatar();
+    return r;
+  };
+  try { specPagesInit(); } catch (e) { try { console.error('spec pages:', e); } catch (_) {} }
+  root.classList.add('sp-on');
+}
+// ── Words in sentence case (as ?ui=dash does): the page writes many labels
+// in capitals. A text with no small letters is rewritten, keeping
+// abbreviations and anything with a digit as they are; names are left alone.
+const SP_KEEP = /^(AWP|WP|AP|SP|V5RC|VRC|VEX|VEXU|VIQRC|IQ|OPR|DPR|CCWM|TBA|ID|AI|PDF|CSV|URL|YT|HS|MS|US|USA|ETA|FAQ|API|QF|SF|R16|II|III|IV|JSON|GPU|DQ|SKU|TV|OK|RE|AM|PM)$/;
+function specSentence(s) {
+  if (!/[A-Z]{2}/.test(s) || /[a-z]/.test(s)) return s;
+  let first = true;
+  return s.replace(/[A-Za-z0-9][A-Za-z0-9'\u2019]*/g, w => {
+    let out = w;
+    if (!(SP_KEEP.test(w) || /\d/.test(w))) { out = w.toLowerCase(); if (first) out = out.charAt(0).toUpperCase() + out.slice(1); }
+    first = false;
+    return out;
+  });
+}
+function specCaseNode(node) {
+  const SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, CODE: 1, PRE: 1, KBD: 1 };
+  const one = t => {
+    const p = t.parentNode;
+    if (!p || p.nodeType !== 1 || SKIP[p.nodeName]) return;
+    const cls = p.getAttribute('class') || '';
+    if (/name|keep-case/.test(cls) || (p.closest && p.closest('.keep-case,[contenteditable="true"]'))) return;
+    const v = t.nodeValue, w = specSentence(v);
+    if (w !== v) t.nodeValue = w;
+  };
+  if (node.nodeType === 3) return one(node);
+  if (node.nodeType !== 1 || SKIP[node.nodeName]) return;
+  const it = document.createTreeWalker(node, 4);
+  let t;
+  while ((t = it.nextNode())) one(t);
+  if (node.querySelectorAll) node.querySelectorAll('[placeholder]').forEach(el => { const a = el.getAttribute('placeholder'), b = specSentence(a); if (a !== b) el.setAttribute('placeholder', b); });
+}
+
+function specPagesInit() {
+  const d = document;
+  const at0 = window.applyTheme;
+  window.applyTheme = function () { [...document.body.classList].filter(c => /^theme-/.test(c)).forEach(c => document.body.classList.remove(c)); return at0.apply(this, arguments); };
+  // The top bar's season picker is not one of the page's dropdowns.
+  const ss = d.getElementById('spSeasonSel');
+  if (ss) ss.dataset.csDone = '1';
+  specCaseNode(d.body);
+  let pending = [], queued = false;
+  new MutationObserver(muts => {
+    for (const m of muts) {
+      if (m.type === 'characterData') pending.push(m.target);
+      else for (const n of m.addedNodes) pending.push(n);
+    }
+    if (!queued && pending.length) {
+      queued = true;
+      requestAnimationFrame(() => { queued = false; const list = pending; pending = []; list.forEach(specCaseNode); });
+    }
+  }).observe(d.body, { childList: true, subtree: true, characterData: true });
+  specWrap('renderDetailedTeam', specScoutTeam);
+  // Compare: each team's data as it is gathered, then one table of them all.
+  SPEC.td = new Map();
+  const gather0 = window.gatherTeamData;
+  window.gatherTeamData = async function () {
+    const r = await gather0.apply(this, arguments);
+    try { if (r && r.team) SPEC.td.set(String(r.team.number).toUpperCase(), r); } catch (e) {}
+    return r;
+  };
+  // Tournament
+  specWrap('renderTournamentTeams', specTTeams);
+  const tm0 = window.renderTournamentMatches;
+  window.renderTournamentMatches = async function () {
+    const r = await tm0.apply(this, arguments);
+    try { if (tournamentView === 'matches') specTMatches(); } catch (e) { try { console.error('spec matches:', e); } catch (_) {} }
+    return r;
+  };
+  const tp0 = window.renderTournamentPickList;
+  window.renderTournamentPickList = async function () {
+    const r = await tp0.apply(this, arguments);
+    try { if (tournamentView === 'picklist') specTPicks(); } catch (e) { try { console.error('spec picks:', e); } catch (_) {} }
+    return r;
+  };
+  const nav0 = window.tournamentNav;
+  window.tournamentNav = function (active) {
+    let h = nav0.apply(this, arguments);
+    // The spec's seventh tab: the model's win chances, match by match.
+    if (tournamentEventId) h = h.replace(/(<button class="t-nav-btn[^"]*"[^>]*tournamentGo\('picklist'\)[^>]*>[^<]*<\/button>)/, `$1<button class="t-nav-btn${active === 'predictions' ? ' active' : ''}" onclick="specTPredictions()">Predictions</button>`);
+    return h;
+  };
+  // My team
+  const home0 = window.homeRender;
+  window.homeRender = async function () {
+    const r = await home0.apply(this, arguments);
+    try { await specHome(); } catch (e) { try { console.error('spec home:', e); } catch (_) {} }
+    return r;
+  };
+  specSettingsDraw();
+  const run0 = window.runDetailedScout;
+  window.runDetailedScout = async function () {
+    const r = await run0.apply(this, arguments);
+    try { specCompare(); } catch (e) { try { console.error('spec compare:', e); } catch (_) {} }
+    return r;
+  };
+}
+// A drawing of the app's, followed by the look's own from the same data. If
+// the look's fails, the app's stays as it was.
+function specWrap(name, after) {
+  const f = window[name];
+  if (typeof f !== 'function') return;
+  window[name] = function () {
+    const r = f.apply(this, arguments);
+    try { after.apply(this, arguments); } catch (e) { try { console.error('spec ' + name + ':', e); } catch (_) {} }
+    return r;
+  };
+}
+
+// ── Scout ─────────────────────────────────────────────────────────────────
+// Asked: subtabs Overview, Matches, Stats breakdown; a row of six numbers; the
+// whole season's scores as a line; the team profile as six labelled bars, with
+// the robot tracker's measures among them (marked *, "tracked by machine
+// learning", not a section of their own); pros and cons as sentences.
+const SP_ROUND = { 1: 'Practice', 2: 'Qualification', 3: 'Quarterfinal', 4: 'Semifinal', 5: 'Final', 6: 'Round of 16' };
+function specShortMatch(name) {
+  const s = String(name || '');
+  let m;
+  if ((m = s.match(/^(QF|SF|F|R16|Q|P)\s*#?\s*(\d+)(?:-(\d+))?/))) return m[1] === 'R16' ? 'R16' : m[1] + (m[1] === 'F' ? (m[3] || m[2]) : m[2]);
+  if ((m = s.match(/^qualifi\w*\s*#?\s*(\d+)/i))) return 'Q' + m[1];
+  if ((m = s.match(/^practice\w*\s*#?\s*(\d+)/i))) return 'P' + m[1];
+  if ((m = s.match(/^quarter\w*\s*#?\s*([\d-]+)/i))) return 'QF' + m[1].split('-')[0];
+  if ((m = s.match(/^semi\w*\s*#?\s*([\d-]+)/i))) return 'SF' + m[1].split('-')[0];
+  if ((m = s.match(/^final\w*\s*#?\s*([\d-]+)/i))) return 'F' + (m[1].split('-')[1] || m[1].split('-')[0]);
+  if ((m = s.match(/^round of 16\s*#?\s*([\d-]+)/i))) return 'R' + m[1].split('-')[0];
+  return s.slice(0, 4);
+}
+function specAlliances(m) {
+  const al = m && m.alliances;
+  if (!al) return null;
+  let r, b;
+  if (Array.isArray(al)) {
+    r = al.find(a => (a.color || '').toLowerCase() === 'red') || al[0];
+    b = al.find(a => (a.color || '').toLowerCase() === 'blue') || al[1];
+  } else { r = al.red || al.Red; b = al.blue || al.Blue; }
+  return r && b ? { r, b } : null;
+}
+const specTeamNums = a => (a.teams || []).map(x => (x && x.team && (x.team.name || x.team.number)) || (x && x.number) || '').filter(Boolean);
+// The team's played matches, oldest first, as the page shows them.
+function specPlayed(dd, f) {
+  const out = [];
+  for (const m of dd.matches || []) {
+    if (f && f !== 'all' && String(m.event && m.event.id) !== String(f)) continue;
+    const A = specAlliances(m);
+    if (!A) continue;
+    const has = a => (a.teams || []).some(x => String(x && x.team ? x.team.id : (x && x.id != null ? x.id : x)) === String(dd.teamId));
+    const inR = has(A.r), inB = has(A.b);
+    if (!inR && !inB) continue;
+    if (typeof sim_matchPlayed === 'function' ? !sim_matchPlayed(A.r, A.b, m) : (A.r.score == null || A.b.score == null)) continue;
+    const mine = inR ? A.r : A.b, them = inR ? A.b : A.r, me = String(dd.team.number).toUpperCase();
+    out.push({
+      id: String(m.id), name: m.name || 'Match', short: specShortMatch(m.name), round: m.round || 0,
+      ev: (m.event && m.event.name) || '', evId: m.event && m.event.id, t: Date.parse(m.started || m.scheduled || '') || 0,
+      s: +mine.score || 0, o: +them.score || 0, red: inR,
+      partners: specTeamNums(mine).filter(n => String(n).toUpperCase() !== me), opp: specTeamNums(them)
+    });
+  }
+  out.sort((a, b) => (a.t - b.t) || (Number(a.id) - Number(b.id)));
+  return out;
+}
+// The robot tracker's numbers for one team: overall, and match by match.
+async function specTracked(num) {
+  num = String(num || '').toUpperCase();
+  let sums;
+  try { sums = await vtTeamSums(num); } catch (e) { return null; }
+  if (!sums || !sums.size) return { n: 0, per: new Map() };
+  const R = vtTeamRows(num, sums), own = R.own.length >= 3, rows = own ? R.own : R.pair, chk = vtPinCheck(sums);
+  const P = vtCoachPins(rows, own ? 1 : 2, chk);
+  const fix = chk && chk.ok ? chk.k : 1, picks = vtIdentify(num, sums), per = new Map();
+  for (const [key, s] of sums) {
+    const onR = (s.red || []).includes(num), onB = (s.blue || []).includes(num);
+    if (!onR && !onB) continue;
+    const p = picks.get(key), me = p && s[(onR ? 'R' : 'B') + p.slot];
+    if (!me || me.ys == null) continue;
+    const r = vtCalibOn({ ...me }, key), k = vtFx(r, fix);
+    per.set(String(key.split(':')[1]), { pins: k * ((r.ys || 0) + (r.as || 0)) / VT_HPP, auto: (Number.isFinite(r.ka) ? r.ka : k) * (r.ya || 0) / VT_HPP });
+  }
+  return { n: R.mine.length, own, P, per };
+}
+function specSentences(dd, S, f) {
+  const out = [], n = S.length;
+  if (!n) return out;
+  const last = S.slice(-6), lw = last.filter(x => x.s > x.o).length;
+  out.push([lw >= last.length / 2 ? '+' : '-', `Won ${lw} of the last ${last.length} matches.`]);
+  const close = S.filter(x => Math.abs(x.s - x.o) <= 10 && x.s !== x.o), cw = close.filter(x => x.s > x.o).length;
+  if (close.length >= 2) out.push([cw >= close.length / 2 ? '+' : '-', cw >= close.length / 2
+    ? `Won ${cw} of ${close.length} matches decided by 10 points or fewer.`
+    : `Lost ${close.length - cw} of ${close.length} matches decided by 10 points or fewer.`]);
+  const avg = S.reduce((a, x) => a + x.s, 0) / n, oavg = S.reduce((a, x) => a + x.o, 0) / n;
+  out.push([avg >= oavg ? '+' : '-', `Its alliances average ${avg.toFixed(0)} points a match; opponents ${oavg.toFixed(0)}.`]);
+  const best = S.reduce((a, x) => (x.s > a.s ? x : a), S[0]);
+  out.push(['+', `Best score ${best.s}, in ${best.name}${best.ev && (!f || f === 'all') ? ` at ${best.ev}` : ''}.`]);
+  const el = S.filter(x => x.round >= 3);
+  if (el.length) { const ew = el.filter(x => x.s > x.o).length; out.push([ew >= el.length / 2 ? '+' : '-', `Won ${ew} of ${el.length} elimination matches.`]); }
+  if (dd.totalRankedMatches > 0 && dd.finalAwpCount != null) {
+    const a = dd.finalAwpCount, t = dd.totalRankedMatches;
+    out.push([a / t >= 0.5 ? '+' : '-', `Earned the autonomous win point in ${a} of ${t} qualifiers.`]);
+  }
+  return out;
+}
+function specScoutTeam(dd, f) {
+  const host = document.getElementById('detailResults');
+  if (!host || !dd || !dd.team || host.querySelector('.sp-scout')) return;
+  const t = dd.team, num = String(t.number || '').toUpperCase(), mine = vsMyTeam() === num;
+  if (mine) { SPEC.myName = t.team_name || ''; specAvatar(); }
+  // The six numbers, as the app worked them out for this filter.
+  const ov = {};
+  host.querySelectorAll('.ov-cell').forEach(c => {
+    const k = (c.querySelector('.ov-label') || {}).textContent || '';
+    ov[k.trim().toLowerCase()] = { v: ((c.querySelector('.ov-big') || {}).textContent || '—').trim(), s: ((c.querySelector('.ov-sub') || {}).textContent || '').trim() };
+  });
+  const g = k => ov[k] || { v: '—', s: '' };
+  const stats = [['Win rate', g('win rate')], ['AWP rate', g('awp %')], ['Best skills', g('highest skills')], ['Signature win rate', g('sig win rate')], ['Matches', g('total matches')], ['Events', g('events played')]];
+  stats[2][1] = { v: stats[2][1].v, s: stats[2][1].s.replace(/(\d+) driver (\d+) auton/, '$1 driver · $2 auton') };
+  stats[1][1] = { v: stats[1][1].v, s: stats[1][1].s.replace(/^(\d+) of (\d+)$/, '$1 of $2 quals') };
+  const radar = host.querySelector('.radar-svg');
+  let axes = [];
+  try { axes = JSON.parse((radar && radar.getAttribute('data-axes')) || '[]'); } catch (e) {}
+  const S = specPlayed(dd, f), won = S.filter(x => x.s > x.o).length;
+  const loc = dd.locationStr && dd.locationStr !== '—' ? dd.locationStr : '';
+  const status = t.registered === false ? 'Inactive' : 'Active';
+  const picker = host.querySelector('.ev-filter');
+  const sentences = specSentences(dd, S, f);
+  const wrap = document.createElement('div');
+  wrap.className = 'sp-scout';
+  wrap.innerHTML = `
+    <div class="sp-team-head">
+      <div class="sp-team-title"><h1 class="sp-h1">${esc(num)}</h1><span class="sp-team-name">${esc(t.team_name || '')}</span>${specStar(num)}</div>
+      <div class="sp-sub">${loc ? `${spI('pin')}<span>${esc(loc)}</span><i class="sp-dot"></i>` : ''}<span>${esc(t.grade || '')}</span><i class="sp-dot"></i><span>${esc((t.program && (t.program.code || t.program.name)) || 'V5RC')}</span><i class="sp-dot"></i><span class="${status === 'Active' ? 'sp-live' : ''}">${status}</span></div>
+    </div>
+    <div class="sp-tabs-row"><div class="sp-tabs" role="tablist">
+      <button type="button" class="on" data-pane="ov" onclick="specScoutPane(this)">Overview</button>
+      <button type="button" data-pane="matches" onclick="specScoutPane(this)">Matches</button>
+      <button type="button" data-pane="stats" onclick="specScoutPane(this)">Stats breakdown</button>
+    </div><div class="sp-filter-slot"></div></div>
+    <div class="sp-pane" data-pane="ov">
+      <div class="sp-stats">${stats.map(([k, x]) => `<div class="sp-stat"><div class="sp-stat-k">${k}</div><div class="sp-stat-v">${esc(x.v)}</div><div class="sp-stat-s">${esc(x.s)}</div></div>`).join('')}</div>
+      <div class="sp-scout-grid">
+        <div class="sp-chart sp-prof"><div class="sp-chart-h"><span class="sp-h2">Team profile</span><span class="sp-cap">0–100</span></div><div class="sp-bars"></div><div class="sp-track-note"></div></div>
+        <div class="sp-chart sp-scores"><div class="sp-chart-h"><span class="sp-h2">Match scores</span><span class="sp-legend"><span><i class="sp-k-own"></i>${esc(num)} alliance</span><span><i class="sp-k-opp"></i>Opponents</span></span></div>
+          <div class="sp-cap">${S.length} played · ${won} won</div><div class="sp-plot"></div></div>
+      </div>
+      <div class="sp-pros"><div class="sp-chart-h"><span class="sp-h2">Pros and cons</span><span class="sp-cap">From official results${''}</span></div>
+        <ul>${sentences.map(([k, s]) => `<li class="${k === '+' ? 'up' : 'down'}"><b>${k === '+' ? '+' : '–'}</b><span>${esc(s)}</span></li>`).join('') || '<li class="none">No played matches yet.</li>'}</ul></div>
+    </div>
+    <div class="sp-pane" data-pane="matches" hidden></div>
+    <div class="sp-pane" data-pane="stats" hidden></div>`;
+  // The app's own page becomes the Stats breakdown, without what is above.
+  const statsPane = wrap.querySelector('.sp-pane[data-pane="stats"]');
+  while (host.firstChild) statsPane.appendChild(host.firstChild);
+  host.appendChild(wrap);
+  statsPane.querySelectorAll(':scope > .detail-head, :scope > .detail-meta, :scope > .detail-grid').forEach(el => el.classList.add('sp-hide'));
+  const pros = statsPane.querySelector('.sim-ov-lists');
+  if (pros) { const b = pros.closest('.detail-block'); (b || pros).classList.add('sp-hide'); }
+  if (picker) wrap.querySelector('.sp-filter-slot').appendChild(picker);
+  const pane = window._spScoutPane || 'ov';
+  if (pane !== 'ov') specScoutPane(wrap.querySelector(`.sp-tabs [data-pane="${pane}"]`));
+  specBars(wrap.querySelector('.sp-bars'), axes, null);
+  const plot = wrap.querySelector('.sp-plot');
+  plot._S = S;
+  specScoreChart(plot);
+  specObserveWidth(plot, specScoreChart);
+  specScoutMatches(wrap.querySelector('.sp-pane[data-pane="matches"]'), S, null);
+  // The tracker's numbers, when they come.
+  specTracked(num).then(T => {
+    if (!wrap.isConnected) return;
+    const note = wrap.querySelector('.sp-track-note');
+    if (T && T.P) {
+      const P = T.P, tracked = T.per.size || Math.round(T.n);
+      const extra = [
+        { label: 'Scoring', value: Math.min(100, P.pins / 12 * 100), star: true, title: `${P.pins.toFixed(1)} pins a match; 12 or more is 100` },
+        { label: 'Autonomous', value: Math.min(100, (P.auto || 0) / 6 * 100), star: true, title: `${(P.auto || 0).toFixed(1)} pins in autonomous; 6 or more is 100` }
+      ];
+      if (P.t5) extra.push({ label: 'Speed', value: Math.max(0, Math.min(100, (60 - P.t5) / 40 * 100)), star: true, title: `Fastest 5 pins in ${P.t5.toFixed(1)} s; 20 s or faster is 100` });
+      specBars(wrap.querySelector('.sp-bars'), axes, extra);
+      note.innerHTML = `<span>* Tracked by machine learning · ${tracked} of ${S.length || dd.total || 0} matches tracked</span><button type="button" class="sp-link" onclick="specGoJumper('${teamAttr(num)}')">Open Jumper ${spI('ext')}</button>`;
+      // and a sentence or two among the pros and cons
+      const ul = wrap.querySelector('.sp-pros ul');
+      const li = (k, s) => `<li class="${k}"><b>${k === 'up' ? '+' : '–'}</b><span>${esc(s)}</span></li>`;
+      if (ul) ul.insertAdjacentHTML('beforeend', li(P.pins >= 6 ? 'up' : 'down', `Scores ${P.pins.toFixed(1)} pins a match*.`) + (P.t5 ? li(P.t5 <= 30 ? 'up' : 'down', `Fastest 5 pins in ${P.t5.toFixed(1)} seconds*.`) : ''));
+      specScoutMatches(wrap.querySelector('.sp-pane[data-pane="matches"]'), S, T.per);
+    } else {
+      note.innerHTML = `<span>Robot tracker: not tracked yet.</span>${lsGet(VT_PASS_KEY) && dd.eventsList && dd.eventsList.length
+        ? `<button type="button" class="sp-link" onclick="specSendTeam('${teamAttr(num)}', this)">Send its matches to the app</button>` : ''}`;
+    }
+  });
+}
+function specScoutPane(btn) {
+  if (!btn) return;
+  const wrap = btn.closest('.sp-scout'), p = btn.dataset.pane;
+  window._spScoutPane = p;
+  wrap.querySelectorAll('.sp-tabs button').forEach(b => b.classList.toggle('on', b === btn));
+  wrap.querySelectorAll(':scope > .sp-pane').forEach(el => { el.hidden = el.dataset.pane !== p; });
+  if (p === 'ov') { const plot = wrap.querySelector('.sp-plot'); if (plot) specScoreChart(plot); }
+}
+function specStar(num) {
+  const on = vsFavHas(String(num).toUpperCase());
+  return `<button type="button" class="sp-star${on ? ' on' : ''}" data-team="${esc(num)}" aria-pressed="${on}" aria-label="${on ? 'Remove from' : 'Add to'} favorites" onclick="event.stopPropagation();specStarToggle(this)">${spI('star')}</button>`;
+}
+function specStarToggle(b) {
+  const n = b.dataset.team;
+  try { vsFavToggle(n); } catch (e) {}
+  const on = vsFavHas(String(n).toUpperCase());
+  document.querySelectorAll(`.sp-star[data-team="${CSS.escape(n)}"]`).forEach(x => { x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+}
+function specGoJumper(num) {
+  switchTab('rewatch');
+  const i = document.getElementById('rwTeamInput');
+  if (i) { i.value = num; try { rewatchLoadTeam(); } catch (e) {} }
+}
+// Labelled bars: name, a 6 px bar on 0–100, the number. Tracker ones marked *.
+function specBars(host, axes, extra) {
+  if (!host) return;
+  const ph = vsIsPhone(), LONG = { 'AWP': ph ? 'AWP' : 'Autonomous win point', 'Qual WP': ph ? 'Qual. WP' : 'Qualification WP' };
+  const all = (axes || []).map(a => ({ label: LONG[a.label] || (a.label.charAt(0) + a.label.slice(1).toLowerCase()), value: a.value })).concat(extra || []);
+  host.innerHTML = all.map(a => {
+    const has = a.value !== null && a.value !== undefined && !isNaN(a.value), v = has ? Math.round(Math.max(0, Math.min(100, a.value))) : null;
+    return `<div class="sp-bar"${a.title ? ` title="${esc(a.title)}"` : ''}><span class="sp-bar-k">${esc(a.label)}${a.star ? '*' : ''}</span><span class="sp-bar-t"><i style="width:${v || 0}%"></i></span><span class="sp-bar-v${has ? '' : ' none'}">${has ? v + (a.star ? '*' : '') : '—'}</span></div>`;
+  }).join('');
+}
+function specObserveWidth(el, draw) {
+  if (!window.ResizeObserver) return;
+  new ResizeObserver(() => { if (el._w !== el.clientWidth) { el._w = el.clientWidth; draw(el); } }).observe(el);
+}
+// The season's scores: the team's alliance a solid line, opponents dashed.
+function specScoreChart(box) {
+  const S = box._S || [], W = Math.max(260, box.clientWidth), H = vsIsPhone() ? 200 : 236;
+  if (!box.isConnected || !box.clientWidth) return;
+  if (S.length < 2) { box.innerHTML = `<div class="sp-empty">${S.length ? `One match so far: ${S[0].s} to ${S[0].o}.` : 'No matches played yet.'}</div>`; return; }
+  const L = 34, R = 10, T = 12, B = 26, iw = W - L - R, ih = H - T - B;
+  const nice = v => { for (const s of [10, 20, 25, 30, 40, 50, 100, 200]) if (v <= s * 4) return s; return Math.ceil(v / 400) * 100; };
+  const top = nice(Math.max(...S.map(x => Math.max(x.s, x.o))) || 1), max = top * 4;
+  const X = i => L + i * iw / (S.length - 1), Y = v => T + ih - Math.min(1, v / max) * ih;
+  let g = '';
+  for (let k = 0; k <= 4; k++) { const y = Y(top * k).toFixed(1); g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" class="sp-gl"/><text x="${L - 8}" y="${(+y + 4).toFixed(1)}" text-anchor="end" class="sp-tick">${top * k}</text>`; }
+  const step = Math.max(1, Math.ceil(S.length / Math.max(2, Math.floor(iw / 48))));
+  S.forEach((x, i) => { if (i % step === 0 || i === S.length - 1) g += `<text x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" class="sp-tick">${esc(x.short)}</text>`; });
+  const line = k => S.map((x, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(x[k]).toFixed(1)}`).join('');
+  const own = line('s'), area = `${own}L${X(S.length - 1).toFixed(1)},${T + ih}L${L},${T + ih}Z`;
+  const dots = S.length <= 40;
+  box.innerHTML = `<svg class="sp-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Scores in ${S.length} matches: ${esc(S.map(x => `${x.short} ${x.s} to ${x.o}`).join(', '))}">
+      <defs><linearGradient id="spFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sp-accent)" stop-opacity=".28"/><stop offset="1" style="stop-color:var(--sp-accent)" stop-opacity="0"/></linearGradient></defs>
+      ${g}<path d="${area}" fill="url(#spFade)"/><path d="${line('o')}" class="sp-opp"/><path d="${own}" class="sp-own"/>
+      ${dots ? S.map((x, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(x.o).toFixed(1)}" r="2.6" class="sp-dot-o"/><circle cx="${X(i).toFixed(1)}" cy="${Y(x.s).toFixed(1)}" r="3" class="sp-dot-s"/>`).join('') : ''}
+      <line class="sp-cross" x1="0" x2="0" y1="${T}" y2="${T + ih}"/></svg><div class="sp-tip" hidden></div>`;
+  const svg = box.querySelector('svg'), tip = box.querySelector('.sp-tip'), cross = svg.querySelector('.sp-cross');
+  const show = ev => {
+    const r = svg.getBoundingClientRect(), mx = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
+    const i = Math.max(0, Math.min(S.length - 1, Math.round((mx - L) / (iw / (S.length - 1))))), x = S[i], xx = X(i);
+    cross.setAttribute('x1', xx); cross.setAttribute('x2', xx); svg.classList.add('on');
+    tip.innerHTML = `<b>${esc(x.name)}</b>${x.ev ? `<span class="sp-cap">${esc(x.ev)}</span>` : ''}<div><i class="sp-k-own"></i>${x.s} <span class="sp-cap">points</span>${x.s > x.o ? ` <span class="sp-win">${spI('check')}</span>` : ''}</div><div><i class="sp-k-opp"></i>${x.o} <span class="sp-cap">opponents</span></div>`;
+    tip.hidden = false;
+    const tw = tip.offsetWidth;
+    tip.style.left = Math.max(0, xx + 14 + tw > W ? xx - 14 - tw : xx + 14) + 'px';
+    tip.style.top = Math.max(0, Y(Math.max(x.s, x.o)) - 20) + 'px';
+  };
+  svg.addEventListener('mousemove', show);
+  svg.addEventListener('touchstart', show, { passive: true });
+  svg.addEventListener('touchmove', show, { passive: true });
+  svg.addEventListener('mouseleave', () => { tip.hidden = true; svg.classList.remove('on'); });
+}
+function specScoutMatches(host, S, per) {
+  if (!host) return;
+  const any = per && [...per.keys()].some(id => S.some(x => x.id === id));
+  const rows = S.slice().reverse().map(x => {
+    const T = per && per.get(x.id), win = x.s > x.o;
+    return `<tr><td><span class="sp-tn">${esc(x.name)}</span><span class="sp-tname">${esc(x.ev)}</span></td>
+      <td class="${x.red ? 'sp-red' : 'sp-blue'}">${x.partners.map(esc).join(' + ') || '—'}</td>
+      <td class="${x.red ? 'sp-blue' : 'sp-red'}">${x.opp.map(esc).join(' + ')}</td>
+      <td class="num"><span class="sp-score${win ? ' w' : ''}">${win ? spI('check') : ''}<b>${x.s}</b> – ${x.o}</span></td>
+      <td>${win ? '<span class="sp-win">Win</span>' : x.s < x.o ? '<span class="sp-cap">Loss</span>' : '<span class="sp-cap">Tie</span>'}</td>
+      ${any ? `<td class="num">${T ? T.pins.toFixed(1) + '*' : '<span class="sp-cap">Untracked</span>'}</td><td class="num">${T ? T.auto.toFixed(1) + '*' : '<span class="sp-cap">—</span>'}</td>` : ''}</tr>`;
+  }).join('');
+  host.innerHTML = S.length ? `<div class="sp-table sp-scroll"><table><thead><tr><th>Match</th><th>Partner</th><th>Opponents</th><th class="num">Score</th><th>Result</th>${any ? '<th class="num">Pins*</th><th class="num">Auton pins*</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>
+    ${any ? '<div class="sp-note">* Tracked by machine learning.</div>' : ''}` : '<div class="sp-empty">No played matches yet.</div>';
+}
+// Every event the team played, sent to the app (as the Jumper's ticks do).
+async function specSendTeam(num, btn) {
+  const pass = lsGet(VT_PASS_KEY), dd = window._detailData;
+  if (!pass || !dd || vtJobsBusy || vtRun) return;
+  const say = t => { if (btn) btn.textContent = t; };
+  const keep = window._rwCtx;
+  vtJobsBusy = true;
+  let sent = 0;
+  try {
+    for (const [k, e] of (dd.eventsList || []).entries()) {
+      say(`Event ${k + 1} of ${dd.eventsList.length}…`);
+      try {
+        window._rwCtx = { team: null, events: [e], eventId: null, matches: [], videoId: null, cal: {}, calDay: null };
+        vsNav.mute = true;
+        try { await rewatchSelectEvent(e.id); } finally { vsNav.mute = false; }
+        const c = window._rwCtx;
+        const list = (c && String(c.eventId) === String(e.id) ? vtQueueFrom(c) : []).filter(m => m.red.concat(m.blue).includes(num)).map(m => ({ ...m, pri: 1 }));
+        if (list.length && (await vtApi('POST', '', { passcode: pass, jobs: { ev: String(e.id), list: list.slice(0, 600).map(vtJobClean) } })).ok) sent += list.length;
+      } catch (err) {}
+    }
+  } finally { vtJobsBusy = false; window._rwCtx = keep; }
+  say(sent ? `Sent ${sent} matches to the app` : 'No match with video yet');
+}
+// ── Compare: up to four teams side by side (the spec's "Compare teams") ──
+function specCompare() {
+  const host = document.getElementById('detailResults'), grid = host && host.querySelector('.results-grid');
+  if (!grid || host.querySelector('.sp-cmp')) return;
+  let nums = String(document.getElementById('detailTeamInput').value || '').split(/[\s,]+/).map(x => x.trim().toUpperCase()).filter(Boolean);
+  nums = [...new Set(nums)].filter(n => SPEC.td.has(n));
+  if (nums.length < 2) return;
+  const me = vsMyTeam();
+  if (me && nums.includes(me)) nums = [me, ...nums.filter(n => n !== me)];
+  const D = nums.map(n => SPEC.td.get(n));
+  const pct = v => v === null || v === undefined || isNaN(v) ? '—' : Math.round(v) + '%';
+  const rec = (w, l, t) => `${w}–${l}${t ? '–' + t : ''}`;
+  const rows = [
+    ['Win rate', d => [pct(d.winRate), d.total ? rec(d.wins, d.losses, d.ties) + ' record' : 'no matches']],
+    ['AWP rate', d => [pct(d.awpRate), d.totalRankedMatches ? `${d.finalAwpCount} of ${d.totalRankedMatches} quals` : 'no data']],
+    ['Best skills', d => [String(d.officialCombined || (d.progSkill + d.driverSkill) || '—'), `${d.driverSkill || 0} driver · ${d.progSkill || 0} auton`]],
+    ['Signature win rate', d => [pct(d.sigWinRate), d.sigTotal ? rec(d.sigWins, d.sigLosses, d.sigTies) + ' record' : 'none played']],
+    ['Matches', d => [String(d.total || 0), `${(d.rankings || []).reduce((a, r) => a + ((r.wins || 0) + (r.losses || 0) + (r.ties || 0)), 0)} qualifications`]],
+    ['Events', d => [String((d.eventsList || []).length), `${(d.eventsList || []).filter(e => /signature/i.test(e.name || '')).length} signature`]]
+  ];
+  const axes = d => {
+    const world = d.worldSkillsRank && d.totalWorldTeams ? Math.max(0, (1 - d.worldSkillsRank / d.totalWorldTeams) * 100) : null;
+    return [['Win rate', d.winRate], ['Autonomous win point', d.awpRate], ['World skills', world], ['Consistency', d.consistency],
+      ['Qualification WP', d.avgWp !== null && d.avgWp !== undefined ? Math.min(100, d.avgWp / 3 * 100) : null], ['Experience', Math.min(100, ((d.total || 0) / 60) * 100)]];
+  };
+  const col = i => `c${i}${i === 0 ? ' first' : ''}${i > 1 ? ' off' : ''}`;
+  const bar = v => v === null || v === undefined || isNaN(v) ? '<span class="sp-cap">—</span>' : `<span class="sp-cbar"><i style="width:${Math.round(Math.max(0, Math.min(100, v)))}%"></i></span><b>${Math.round(v)}</b>`;
+  const A = D.map(axes);
+  const wrap = document.createElement('div');
+  wrap.className = 'sp-cmp';
+  wrap.innerHTML = `<div class="sp-h1-row"><div><h1 class="sp-h1">Compare teams</h1><div class="sp-sub"><span>${esc(D[0].team.grade || '')}</span><i class="sp-dot"></i><span>V5RC</span><i class="sp-dot"></i><span>${D.length} teams</span></div></div>
+      <div class="sp-cmp-act"><span class="sp-cmp-nav"><button type="button" class="sp-ico" onclick="specCmpStep(-1)" aria-label="Previous team">${spI('left')}</button><span id="spCmpPos">1 of ${D.length - 1}</span><button type="button" class="sp-ico" onclick="specCmpStep(1)" aria-label="Next team">${spI('right')}</button></span>
+      <button type="button" class="sp-btn sm" onclick="const i=document.getElementById('detailTeamInput');i.focus();i.select()">${spI('pencil')}Edit teams</button></div></div>
+    <div class="sp-cmp-wrap"><table class="sp-cmp-t"><thead><tr><th class="lbl"><span class="sp-h2">Season stats</span></th>${D.map((d, i) => `<th class="${col(i)}"><span class="sp-tn">${esc(d.team.number)}</span><span class="sp-tname">${esc(d.team.team_name || '')}</span></th>`).join('')}</tr></thead>
+    <tbody>${rows.map(([k, f]) => `<tr><th class="lbl">${k}</th>${D.map((d, i) => { const [v, sub] = f(d); return `<td class="${col(i)}"><b>${esc(v)}</b><span>${esc(sub)}</span></td>`; }).join('')}</tr>`).join('')}
+    <tr class="sec"><th class="lbl"><span class="sp-h2">Team profile</span> <span class="sp-cap">0–100</span></th>${D.map((d, i) => `<td class="${col(i)}"></td>`).join('')}</tr>
+    ${A[0].map(([k], j) => `<tr class="pr"><th class="lbl">${k}</th>${A.map((a, i) => `<td class="${col(i)}">${bar(a[j][1])}</td>`).join('')}</tr>`).join('')}
+    </tbody><tbody class="sp-cmp-trk"></tbody></table></div>`;
+  grid.classList.add('sp-hide');
+  host.insertBefore(wrap, grid);
+  SPEC.cmpN = D.length; SPEC.cmpAt = 1;
+  // The tracker's rows, when they come.
+  Promise.all(nums.map(n => specTracked(n).catch(() => null))).then(T => {
+    if (!wrap.isConnected || !T.some(x => x && x.P)) return;
+    const f1 = v => v === null || v === undefined ? '<span class="sp-cap">Untracked</span>' : v;
+    const r = (k, f) => `<tr><th class="lbl">${k}</th>${T.map((x, i) => `<td class="${col(i)}${i === SPEC.cmpAt || i === 0 ? '' : ''}">${f1(x && x.P ? f(x) : null)}</td>`).join('')}</tr>`;
+    wrap.querySelector('.sp-cmp-trk').innerHTML = `<tr class="sec"><th class="lbl"><span class="sp-h2">Robot tracker</span></th>${T.map((x, i) => `<td class="${col(i)}">${i === T.length - 1 ? '<span class="sp-cap">* Tracked by machine learning</span>' : ''}</td>`).join('')}</tr>` +
+      r('Matches tracked', x => `${x.per.size}* of ${x.n}`) + r('Pins per match', x => x.P.pins.toFixed(1) + '*') + r('Autonomous pins', x => (x.P.auto || 0).toFixed(1) + '*') + r('Fastest 5 pins', x => x.P.t5 ? x.P.t5.toFixed(1) + ' s*' : null);
+    specCmpStep(0);
+  });
+}
+// On a phone the first team stays; the arrows go through the others.
+function specCmpStep(dir) {
+  const n = SPEC.cmpN || 2;
+  SPEC.cmpAt = ((SPEC.cmpAt || 1) - 1 + dir + (n - 1)) % (n - 1) + 1;
+  document.querySelectorAll('.sp-cmp-t [class*="c"]').forEach(el => {
+    const m = /\bc(\d+)\b/.exec(el.className);
+    if (m) el.classList.toggle('off', +m[1] !== 0 && +m[1] !== SPEC.cmpAt);
+  });
+  const p = document.getElementById('spCmpPos');
+  if (p) p.textContent = `${SPEC.cmpAt} of ${n - 1}`;
+}
+// ── Tournament ────────────────────────────────────────────────────────────
+function specTHead() {
+  // The event's name as the page's heading, its facts under it.
+  const sum = document.querySelector('#tournamentResults .tournament-summary');
+  if (sum) sum.classList.add('sp-tsum');
+}
+const SP_TVIEW_KEY = 'vex_spec_tview';
+function specTTeams() {
+  specTHead();
+  const res = document.getElementById('tournamentResults'), box = res && res.querySelector('.tournament-teams');
+  if (!box) return;
+  const me = vsMyTeam();
+  box.querySelectorAll('.tournament-team-tag').forEach(c => {
+    const n = c.dataset.team || '';
+    if (!c.querySelector('.sp-star')) { const r1 = c.querySelector('.tt-row1'); if (r1) r1.insertAdjacentHTML('beforeend', specStar(n)); }
+    if (n === me) { c.classList.add('sp-mine'); const num = c.querySelector('.tt-num'); if (num && !c.querySelector('.sp-me')) num.insertAdjacentHTML('afterend', '<span class="sp-me">My team</span>'); }
+    const L = { 'event': 'Rank', 'win%': 'Qual. win %', 'world': 'World skills' };
+    c.querySelectorAll('.tt-stat-label').forEach(l => { const k = l.textContent.trim().toLowerCase(); if (L[k]) l.textContent = L[k]; });
+  });
+  if (!res.querySelector('.sp-ttool')) {
+    const bar = document.createElement('div');
+    bar.className = 'sp-toolbar sp-ttool';
+    const view = lsGet(SP_TVIEW_KEY) === 'list' ? 'list' : 'grid';
+    bar.innerHTML = `<label class="sp-search" style="flex:0 1 290px">${spI('search')}<input type="search" placeholder="Search teams" aria-label="Search teams" oninput="specTFilter()"></label>
+      <button type="button" class="sp-btn sm" id="spTFav" aria-pressed="false" onclick="this.classList.toggle('on');this.setAttribute('aria-pressed',this.classList.contains('on'));specTFilter()">${spI('star')}Favorites</button>
+      <span class="sp-grow"></span>
+      <span class="sp-seg"><button type="button" class="sp-ico${view === 'grid' ? ' on' : ''}" aria-label="Cards" onclick="specTView('grid')">${spI('grid')}</button><button type="button" class="sp-ico${view === 'list' ? ' on' : ''}" aria-label="List" onclick="specTView('list')">${spI('list')}</button></span>`;
+    box.parentNode.insertBefore(bar, box);
+  }
+  box.classList.toggle('sp-list', lsGet(SP_TVIEW_KEY) === 'list');
+  specTFilter();
+}
+function specTView(v) {
+  lsSet(SP_TVIEW_KEY, v);
+  const box = document.querySelector('#tournamentResults .tournament-teams');
+  if (box) box.classList.toggle('sp-list', v === 'list');
+  document.querySelectorAll('.sp-ttool .sp-seg .sp-ico').forEach((b, i) => b.classList.toggle('on', (i === 1) === (v === 'list')));
+}
+function specTFilter() {
+  const q = ((document.querySelector('.sp-ttool input') || {}).value || '').trim().toLowerCase();
+  const fav = !!(document.getElementById('spTFav') || { classList: { contains: () => false } }).classList.contains('on');
+  document.querySelectorAll('#tournamentResults .tournament-team-tag').forEach(c => {
+    const n = (c.dataset.team || '').toUpperCase(), name = ((c.querySelector('.tt-name') || {}).textContent || '').toLowerCase();
+    const ok = (!q || n.toLowerCase().includes(q) || name.includes(q)) && (!fav || vsFavHas(n) || n === vsMyTeam());
+    c.style.display = ok ? '' : 'none';
+  });
+}
+// The event's matches as one table (red, score, blue), newest first.
+function specTRows() {
+  const out = [], seen = new Set();
+  for (const m of tournamentMatchCache || []) {
+    if (!m || seen.has(m.id)) continue;
+    seen.add(m.id);
+    const A = specAlliances(m);
+    if (!A) continue;
+    const played = sim_matchPlayed(A.r, A.b, m);
+    out.push({ id: m.id, name: m.name || 'Match', round: m.round || 0, num: m.matchnum || 0, field: m.field || '', red: specTeamNums(A.r), blue: specTeamNums(A.b),
+      rs: played ? (A.r.score ?? 0) : null, bs: played ? (A.b.score ?? 0) : null, played, t: sim_matchTime(m) || 0 });
+  }
+  return out;
+}
+const specClock = t => t ? new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+function specTeamCell(list, side, me) {
+  return list.map(n => `<span class="sp-at ${side}${String(n).toUpperCase() === me ? ' me' : ''}">${esc(n)}</span>`).join('');
+}
+function specTMatches() {
+  specTHead();
+  const res = document.getElementById('tournamentResults');
+  const nav = res && res.querySelector('.t-nav');
+  if (!nav) return;
+  // The app's list stays underneath, out of sight.
+  const old = document.createElement('div');
+  old.className = 'sp-hide';
+  while (nav.nextSibling) old.appendChild(nav.nextSibling);
+  const me = vsMyTeam();
+  const box = document.createElement('div');
+  box.className = 'sp-tm';
+  box.innerHTML = `<div class="sp-toolbar">
+      <label class="sp-search" style="flex:0 1 290px">${spI('search')}<input type="search" placeholder="Search match or team" aria-label="Search match or team" oninput="specTMDraw()"></label>
+      <label class="sp-btn sm sp-selbtn">${spI('filter')}<select aria-label="Stage" onchange="specTMDraw()"><option value="all">All stages</option><option value="q">Qualifications</option><option value="e">Eliminations</option></select></label>
+      ${me ? `<button type="button" class="sp-btn sm" id="spTMine" aria-pressed="false" onclick="this.classList.toggle('on');this.setAttribute('aria-pressed',this.classList.contains('on'));specTMDraw()">My matches</button>` : ''}
+      <span class="sp-grow"></span><span class="sp-cap">Local time</span>
+      <label class="sp-btn sm sp-selbtn">${spI('sort')}<select aria-label="Order" onchange="specTMDraw()"><option value="new">Latest first</option><option value="old">Earliest first</option></select></label>
+    </div><div class="sp-tm-list"></div>`;
+  res.appendChild(box);
+  res.appendChild(old);
+  specTMDraw();
+}
+function specTMDraw() {
+  const box = document.querySelector('#tournamentResults .sp-tm');
+  if (!box) return;
+  const [stage, order] = [...box.querySelectorAll('select')].map(s => s.value);
+  const q = (box.querySelector('input').value || '').trim().toLowerCase(), mineOnly = !!(box.querySelector('#spTMine.on')), me = vsMyTeam();
+  let rows = specTRows().filter(r => (stage === 'all' || (stage === 'q' ? r.round <= 2 : r.round > 2))
+    && (!mineOnly || r.red.concat(r.blue).map(x => String(x).toUpperCase()).includes(me))
+    && (!q || r.name.toLowerCase().includes(q) || r.red.concat(r.blue).some(n => String(n).toLowerCase().includes(q))));
+  rows.sort((a, b) => ((b.t - a.t) || (b.round - a.round) || (b.num - a.num)) * (order === 'old' ? -1 : 1));
+  const watch = r => r.played ? `<button type="button" class="sp-link" onclick="jumpToMatch('${teamAttr(tournamentEventId)}', ${esc(JSON.stringify(tournamentEventName || ''))}, '${teamAttr(r.id)}', '${teamAttr(tournamentFocusTeamNumber || me || '')}')">${spI('tri')}Watch</button>` : '';
+  const score = r => r.played
+    ? `<span class="sp-sc">${r.rs > r.bs ? spI('check', 'sp-ck') : '<i class="sp-ck0"></i>'}<b class="${r.rs > r.bs ? 'w' : ''}">${r.rs}</b><span class="sp-cap">–</span><b class="${r.bs > r.rs ? 'w' : ''}">${r.bs}</b>${r.bs > r.rs ? spI('check', 'sp-ck') : '<i class="sp-ck0"></i>'}</span>`
+    : `<span class="sp-cap">${esc(specClock(r.t)) || 'Upcoming'}</span>`;
+  const list = box.querySelector('.sp-tm-list');
+  if (!rows.length) { list.innerHTML = '<div class="sp-empty">No matches here.</div>'; return; }
+  list.innerHTML = `<div class="sp-table sp-desk-only"><table><thead><tr><th>Match</th><th>Field</th><th><i class="sp-adot red"></i>Red alliance</th><th class="ctr">Score</th><th><i class="sp-adot blue"></i>Blue alliance</th><th>Time</th><th>Replay</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td>${esc(r.name)}</td><td class="sp-cap">${esc(String(r.field || ''))}</td><td>${specTeamCell(r.red, 'red', me)}</td><td class="ctr">${score(r)}</td><td>${specTeamCell(r.blue, 'blue', me)}</td><td class="sp-cap">${esc(specClock(r.t))}</td><td>${watch(r)}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="sp-mcards sp-phone-only">${rows.map(r => `<div class="sp-mcard"><div class="sp-mcard-h"><b>${esc(r.name)}</b><span class="sp-cap">${esc([specClock(r.t), r.field ? 'Field ' + r.field : ''].filter(Boolean).join(' · '))}</span>${r.played ? `<button type="button" class="sp-play" aria-label="Watch ${esc(r.name)}" onclick="jumpToMatch('${teamAttr(tournamentEventId)}', ${esc(JSON.stringify(tournamentEventName || ''))}, '${teamAttr(r.id)}', '${teamAttr(me || '')}')">${spI('tri')}</button>` : ''}</div>
+      <div class="sp-mrow red"><span class="sp-side">Red</span><span class="sp-mteams">${specTeamCell(r.red, '', me)}</span>${r.played && r.rs > r.bs ? spI('check', 'sp-ck') : ''}<b class="${r.played && r.rs > r.bs ? 'w' : ''}">${r.played ? r.rs : ''}</b></div>
+      <div class="sp-mrow blue"><span class="sp-side">Blue</span><span class="sp-mteams">${specTeamCell(r.blue, '', me)}</span>${r.played && r.bs > r.rs ? spI('check', 'sp-ck') : ''}<b class="${r.played && r.bs > r.rs ? 'w' : ''}">${r.played ? r.bs : ''}</b></div></div>`).join('')}</div>`;
+}
+// Predictions: the model's win chance and expected score for every match.
+async function specTPredictions() {
+  if (!tournamentEventId) return;
+  tournamentView = 'predictions';
+  vsNavPush(`ev:${tournamentEventId}:view:predictions`, `Predictions — ${tournamentEventName}`, () => specTPredictions());
+  const res = document.getElementById('tournamentResults'), loading = document.getElementById('tournamentLoading'), lt = document.getElementById('tournamentLoadingText');
+  if (!tournamentMatchCache) { await renderTournamentMatches(); if (tournamentView !== 'matches' && tournamentView !== 'predictions') return; tournamentView = 'predictions'; }
+  loading.classList.add('active');
+  let R = null;
+  try { R = await tRatings(t => { if (lt) lt.textContent = t; }); } finally { loading.classList.remove('active'); }
+  if (tournamentView !== 'predictions') return;
+  const me = vsMyTeam(), rows = specTRows().sort((a, b) => (b.round - a.round) || (b.num - a.num));
+  const P = rows.map(r => {
+    const p = tPredict(R, r.red, r.blue, r.id);
+    let sr = null, sb = null;
+    try {
+      const ids = l => l.map(n => R.idByNum[String(n).toUpperCase()]).filter(v => v != null);
+      const a = sim_allianceStats(ids(r.red), R.ratings, R.stdByTeam, R.globalStd), b = sim_allianceStats(ids(r.blue), R.ratings, R.stdByTeam, R.globalStd);
+      sr = a && Number.isFinite(a.mean) ? Math.round(a.mean) : null; sb = b && Number.isFinite(b.mean) ? Math.round(b.mean) : null;
+    } catch (e) {}
+    return { r, p, sr, sb };
+  });
+  res.innerHTML = `<div class="tournament-summary sp-tsum"><div class="tournament-summary-name">${esc(tournamentEventName)}</div><div class="tournament-summary-count">${rows.length} matches</div></div>
+    ${tournamentNav('predictions')}
+    <div class="sp-toolbar"><div><div class="sp-h2">Predictions</div><div class="sp-cap">Win chances and expected scores from the ratings of every team here, worked out from the event's results.</div></div><span class="sp-grow"></span>
+      <label class="sp-btn sm sp-selbtn">${spI('filter')}<select aria-label="Stage" onchange="specTPDraw(this.value)"><option value="all">All stages</option><option value="e">Eliminations</option><option value="q">Qualifications</option></select></label></div>
+    <div class="sp-tp"></div>`;
+  SPEC.pred = P;
+  specTPDraw('all');
+}
+function specTPDraw(stage) {
+  const host = document.querySelector('#tournamentResults .sp-tp');
+  if (!host) return;
+  const me = vsMyTeam(), P = (SPEC.pred || []).filter(x => stage === 'all' || (stage === 'q' ? x.r.round <= 2 : x.r.round > 2));
+  const pc = v => v === null ? '<span class="sp-cap">—</span>' : Math.round(v) + '%';
+  const bar = p => p === null ? '<span class="sp-wbar none"></span>' : `<span class="sp-wbar"><i class="red" style="width:${p}%"></i><i class="blue" style="width:${100 - p}%"></i></span>`;
+  host.innerHTML = P.length ? `<div class="sp-table sp-desk-only"><table><thead><tr><th>Match</th><th class="sp-red">Red alliance</th><th class="ctr">Win chance</th><th class="sp-blue">Blue alliance</th><th class="num">Predicted score</th><th class="num">Result</th></tr></thead><tbody>
+    ${P.map(({ r, p, sr, sb }) => `<tr><td>${esc(r.name)}</td><td>${specTeamCell(r.red, '', me)}</td><td class="ctr"><span class="sp-wc"><span class="sp-red">${pc(p)}</span>${bar(p)}<span class="sp-blue">${p === null ? '' : pc(100 - p)}</span></span></td><td>${specTeamCell(r.blue, '', me)}</td>
+      <td class="num">${sr !== null ? `<span class="sp-red">${sr}</span> <span class="sp-cap">–</span> <span class="sp-blue">${sb}</span>` : '<span class="sp-cap">—</span>'}</td><td class="num">${r.played ? `${r.rs} – ${r.bs}` : '<span class="sp-cap">Upcoming</span>'}</td></tr>`).join('')}</tbody></table></div>
+    <div class="sp-mcards sp-phone-only">${P.map(({ r, p, sr, sb }) => `<div class="sp-mcard"><div class="sp-mcard-h"><b>${esc(r.name)}</b><span class="sp-cap">Win chance · Score</span></div>
+      <div class="sp-mrow red"><span class="sp-side">Red</span><span class="sp-mteams">${specTeamCell(r.red, '', me)}</span><span class="sp-red">${pc(p)}</span><b>${sr ?? '—'}</b></div>
+      <div class="sp-mrow blue"><span class="sp-side">Blue</span><span class="sp-mteams">${specTeamCell(r.blue, '', me)}</span><span class="sp-blue">${p === null ? '—' : pc(100 - p)}</span><b>${sb ?? '—'}</b></div>${bar(p)}</div>`).join('')}</div>
+    <div class="sp-note">Too few played matches give no number (—). The official result is shown beside each.</div>` : '<div class="sp-empty">No matches to predict yet.</div>';
+}
+// Pick list: your own order of possible partners, kept per event and team.
+const specPickKey = () => `vex_spec_pick:${tournamentEventId}:${vsMyTeam() || '-'}`;
+function specPickLoad() {
+  let o = null;
+  try { o = JSON.parse(lsGet(specPickKey()) || 'null'); } catch (e) {}
+  const teams = (tournamentTeamCache || []).filter(t => t && t.number && t.number !== vsMyTeam());
+  const byRank = teams.slice().sort((a, b) => (a.eventRank ?? 1e9) - (b.eventRank ?? 1e9) || String(a.number).localeCompare(String(b.number)));
+  const order = (o && Array.isArray(o.order) ? o.order : []).filter(n => teams.some(t => t.number === n));
+  for (const t of byRank) if (!order.includes(t.number) && (!o || o.all)) order.push(t.number);
+  return { order: o ? order : byRank.slice(0, 12).map(t => t.number), picked: new Set((o && o.picked) || []), hide: !!(o && o.hide), all: !!(o && o.all) };
+}
+function specPickSave(P) { lsSet(specPickKey(), JSON.stringify({ order: P.order, picked: [...P.picked], hide: P.hide, all: P.all })); }
+function specTPicks() {
+  const res = document.getElementById('tournamentResults'), nav = res && res.querySelector('.t-nav');
+  if (!nav) return;
+  specTHead();
+  const model = document.createElement('details');
+  model.className = 'sp-model';
+  model.innerHTML = '<summary>Projected alliances (the model)</summary>';
+  while (nav.nextSibling) model.appendChild(nav.nextSibling);
+  const box = document.createElement('div');
+  box.className = 'sp-picks';
+  res.appendChild(box);
+  res.appendChild(model);
+  specPickDraw();
+}
+function specPickDraw() {
+  const box = document.querySelector('#tournamentResults .sp-picks');
+  if (!box) return;
+  const P = specPickLoad(), T = new Map((tournamentTeamCache || []).map(t => [t.number, t]));
+  const skills = new Map();
+  for (const s of tournamentSkillsCache || []) { const n = s.team && (s.team.name || s.team.number); if (n) skills.set(n, (skills.get(n) || 0) + (s.score || 0)); }
+  const shown = P.order.filter(n => !(P.hide && P.picked.has(n)));
+  box.innerHTML = `<div class="sp-toolbar"><div><div class="sp-h2">Alliance picks</div><div class="sp-cap">${P.order.length} teams · Drag to reorder or use the arrows to move a team.</div></div><span class="sp-grow"></span>
+      <button type="button" class="sp-btn sm${P.hide ? ' on' : ''}" onclick="specPickAct('hide')">${P.hide ? 'Show picked' : 'Hide picked'}</button>
+      <button type="button" class="sp-btn sm pri" onclick="specPickAct('add')">${spI('plus')}Add team</button></div>
+    <form id="spPickAdd" class="sp-toolbar" hidden onsubmit="event.preventDefault();specPickAct('add', this.querySelector('input').value)"><label class="sp-search" style="flex:0 1 240px">${spI('plus')}<input type="text" placeholder="Team number" aria-label="Team number to add" autocomplete="off"></label><button class="sp-btn sm pri" type="submit">Add</button><span class="sp-cap" id="spPickSay"></span></form>
+    <div class="sp-table"><table><thead><tr><th></th><th>Pick</th><th>Team</th><th class="num">Event rank</th><th class="num">Qual. win rate</th><th class="num sp-desk-only">Skills</th><th class="ctr sp-desk-only">Move</th><th>Status</th><th></th></tr></thead><tbody>
+    ${shown.map(n => { const t = T.get(n) || {}, i = P.order.indexOf(n), picked = P.picked.has(n);
+      return `<tr draggable="true" data-n="${esc(n)}" class="${picked ? 'sp-picked' : ''}" ondragstart="event.dataTransfer.setData('text/plain',this.dataset.n)" ondragover="event.preventDefault()" ondrop="event.preventDefault();specPickMove(event.dataTransfer.getData('text/plain'), this.dataset.n)">
+        <td class="sp-drag" aria-hidden="true">${spI('drag')}</td><td>${i + 1}</td><td><span class="sp-tn">${esc(n)}</span><span class="sp-tname">${esc(t.team_name || '')}</span></td>
+        <td class="num">${t.eventRank ? '#' + t.eventRank : '—'}</td><td class="num">${t.winRate !== null && t.winRate !== undefined ? Math.round(t.winRate) + '%' : '—'}</td><td class="num sp-desk-only">${skills.has(n) ? skills.get(n) : '—'}</td>
+        <td class="ctr sp-desk-only"><button type="button" class="sp-ico" aria-label="Move ${esc(n)} up" onclick="specPickStep('${teamAttr(n)}',-1)"${i ? '' : ' disabled'}>${spI('up')}</button><button type="button" class="sp-ico" aria-label="Move ${esc(n)} down" onclick="specPickStep('${teamAttr(n)}',1)"${i < P.order.length - 1 ? '' : ' disabled'}>${spI('down')}</button></td>
+        <td><button type="button" class="sp-link" onclick="specPickAct('pick','${teamAttr(n)}')">${picked ? 'Picked' : 'Available'}</button></td>
+        <td><button type="button" class="sp-ico" aria-label="Remove ${esc(n)}" onclick="specPickAct('drop','${teamAttr(n)}')">${spI('x')}</button></td></tr>`; }).join('')}
+    </tbody></table></div><div class="sp-note">Your order is saved for ${esc(vsMyTeam() || 'this device')} at this event. Tap Available when a team is picked by someone.</div>`;
+  box.querySelectorAll('tbody tr').forEach(tr => tr.addEventListener('keydown', e => {
+    if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); specPickStep(tr.dataset.n, e.key === 'ArrowUp' ? -1 : 1); }
+  }));
+}
+function specPickStep(n, dir) {
+  const P = specPickLoad(), i = P.order.indexOf(n), j = i + dir;
+  if (i < 0 || j < 0 || j >= P.order.length) return;
+  [P.order[i], P.order[j]] = [P.order[j], P.order[i]];
+  specPickSave(P); specPickDraw();
+}
+function specPickMove(from, to) {
+  const P = specPickLoad(), i = P.order.indexOf(from), j = P.order.indexOf(to);
+  if (i < 0 || j < 0 || i === j) return;
+  P.order.splice(i, 1); P.order.splice(j, 0, from);
+  specPickSave(P); specPickDraw();
+}
+function specPickAct(what, n) {
+  const P = specPickLoad();
+  if (what === 'hide') P.hide = !P.hide;
+  if (what === 'pick') { if (P.picked.has(n)) P.picked.delete(n); else P.picked.add(n); }
+  if (what === 'drop') P.order = P.order.filter(x => x !== n);
+  if (what === 'add') {
+    const f = document.getElementById('spPickAdd');
+    if (f && !n) { f.hidden = !f.hidden; if (!f.hidden) f.querySelector('input').focus(); return; }
+    const num = teamAttr(String(n || '').trim().toUpperCase());
+    if (!num) return;
+    if (!(tournamentTeamCache || []).some(t => t.number === num)) { const say = document.getElementById('spPickSay'); if (say) say.textContent = `${num} is not registered at this event.`; return; }
+    if (!P.order.includes(num)) P.order.push(num);
+  }
+  specPickSave(P); specPickDraw();
+}
+// ── My team ───────────────────────────────────────────────────────────────
+async function specHome() {
+  const host = document.getElementById('homeResults'), n = vsMyTeam();
+  if (!host || !n || host.querySelector('.sp-home')) return;
+  const seasonId = document.getElementById('detailSeasonSelect')?.value || null, grade = document.getElementById('detailGradeSelect')?.value || 'High School';
+  let d = SPEC.td.get(n);
+  if (!d || (seasonId && SPEC.tdSeason !== seasonId)) { d = await gatherTeamData(n, seasonId, grade); SPEC.tdSeason = seasonId; }
+  if (!host.isConnected || vsMyTeam() !== n || host.querySelector('.sp-home')) return;
+  const t = d.team;
+  SPEC.myName = t.team_name || ''; specAvatar();
+  const pct = v => v === null || v === undefined || isNaN(v) ? '—' : Math.round(v) + '%';
+  const S = specPlayed(d, 'all'), recent = S.slice(-5).reverse();
+  const next = (d.upcomingList || [])[0], last = (d.eventsList || [])[0], ev = next || last;
+  const evDay = ev && ev.start ? evDate(ev.start, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) : '';
+  const stats = [
+    ['World skills rank', d.worldSkillsRank ? '#' + d.worldSkillsRank : '—', t.grade || ''],
+    ['Best skills', String(d.officialCombined || (d.progSkill + d.driverSkill) || '—'), `${d.driverSkill || 0} driver · ${d.progSkill || 0} auton`],
+    ['Win rate', pct(d.winRate), d.total ? `${d.wins}–${d.losses}${d.ties ? '–' + d.ties : ''} record` : 'no matches'],
+    ['AWP rate', pct(d.awpRate), d.totalRankedMatches ? `${d.finalAwpCount} of ${d.totalRankedMatches} qualifiers` : 'no data'],
+    ['Events', String((d.eventsList || []).length), `${(d.eventsList || []).filter(e => /signature/i.test(e.name || '')).length} signature event`]
+  ];
+  const links = [['scout', 'Scout a team', 'scout'], ['favs', 'Favorites', 'star'], ['tournament', 'Pick list', 'list'], ['rewatch', 'Jumper', 'play'], ['simulator', 'Find an event', 'compass'], ['skills', 'Skills rankings', 'bars']];
+  const loc = d.locationStr && d.locationStr !== '—' ? d.locationStr : '';
+  const box = document.createElement('div');
+  box.className = 'sp-home';
+  box.innerHTML = `<div class="sp-h1-row"><div class="sp-team-head" style="margin:0"><div class="sp-team-title"><h1 class="sp-h1">${esc(n)}</h1><span class="sp-team-name">${esc(t.team_name || '')}</span></div>
+      <div class="sp-sub">${loc ? `${spI('pin')}<span>${esc(loc)}</span><i class="sp-dot"></i>` : ''}<span>${esc(t.grade || '')}</span><i class="sp-dot"></i><span>${esc((t.program && t.program.code) || 'V5RC')}</span><i class="sp-dot"></i><span class="sp-live">${t.registered === false ? 'Inactive' : 'Active'}</span></div></div>
+      <button type="button" class="sp-btn sm" onclick="specScoutTeamNow('${teamAttr(n)}')">${spI('scout')}Team profile</button></div>
+    <div class="sp-stats">${stats.map(([k, v, sub]) => `<div class="sp-stat"><div class="sp-stat-k">${k}</div><div class="sp-stat-v">${esc(v)}</div><div class="sp-stat-s">${esc(sub)}</div></div>`).join('')}</div>
+    ${ev ? `<div class="sp-card sp-next"><div><div class="sp-cap">${next ? 'Next event' : 'Latest event'}</div><div class="sp-next-name">${esc(ev.name || 'Event')}</div>${ev.region || (ev.location && ev.location.region) ? `<div class="sp-cap">${spI('pin')} ${esc(ev.region || ev.location.region)}</div>` : ''}</div>
+      <div class="sp-next-when">${evDay ? `<div>${spI('cal')}<span>${esc(evDay)}</span></div>` : ''}</div>
+      <button type="button" class="sp-btn pri" onclick="favOpenEvent('${teamAttr(n)}', ${teamAttr(ev.id)})">${spI('trophy')}Open event</button></div>` : ''}
+    <div class="sp-home-grid"><div><div class="sp-chart-h"><span class="sp-h2">Recent results</span><button type="button" class="sp-link" onclick="specScoutTeamNow('${teamAttr(n)}', 'matches')">All matches</button></div>
+      ${recent.length ? `<div class="sp-table"><table><thead><tr><th>Match</th><th>Partner</th><th>Opponents</th><th class="num">Score</th><th class="num">Result</th></tr></thead><tbody>
+      ${recent.map(x => `<tr><td>${esc(x.name)}</td><td>${x.partners.map(esc).join(' + ')}</td><td>${x.opp.map(esc).join(' + ')}</td><td class="num">${x.s} – ${x.o}</td><td class="num">${x.s > x.o ? '<span class="sp-win">Win</span>' : x.s < x.o ? '<span class="sp-cap">Loss</span>' : '<span class="sp-cap">Tie</span>'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="sp-empty">No matches played yet this season.</div>'}</div>
+      <div><div class="sp-chart-h"><span class="sp-h2">Quick links</span></div><div class="sp-qlinks">${links.map(([tab, l, i]) => `<button type="button" data-go="${teamAttr(tab)}" onclick="specQuick(this.dataset.go)">${spI(i)}<span>${l}</span>${spI('right', 'sp-chev')}</button>`).join('')}</div></div></div>`;
+  SPEC.homeEv = ev ? ev.id : null;
+  host.querySelectorAll(':scope > .home-head, :scope > .home-grid, :scope > #homeChart').forEach(el => el.classList.add('sp-hide'));
+  host.insertBefore(box, host.firstChild);
+  const coach = host.querySelector('#vtCoach');
+  if (coach && !coach.closest('.sp-more')) {
+    const det = document.createElement('details');
+    det.className = 'sp-model sp-more';
+    det.innerHTML = '<summary>Robot tracker details and corrections</summary>';
+    coach.parentNode.insertBefore(det, coach);
+    det.appendChild(coach);
+  }
+}
+function specQuick(tab) {
+  if (tab === 'tournament' && SPEC.homeEv) { try { favOpenEvent(vsMyTeam(), SPEC.homeEv); } catch (e) {} return; }
+  specGo(tab);
+}
+function specScoutTeamNow(num, pane) {
+  window._spScoutPane = pane || 'ov';
+  switchTab('scout');
+  const i = document.getElementById('detailTeamInput');
+  if (i) { i.value = num; runDetailedScout(); }
+}
+// ── Settings: appearance as the spec has it (Dark / Light, 17 colours) ──
+const SP_ACC_HEX = { lavender: '#C1AAFF', purple: '#D59AFF', orchid: '#E2A5EC', pink: '#F7A1D8', apricot: '#FFCAA4', orange: '#FFB36B', gold: '#E7B755', yellow: '#F6D673', lime: '#BEE785', green: '#86E0A7', mint: '#82E7C5', sage: '#A3C1A0', sand: '#E6D6AC', taupe: '#B6A397', grey: '#D0D0D6', red: '#FF8288', blue: '#83B3FF' };
+function specSettingsDraw() {
+  const panel = document.getElementById('tab-settings'), old = document.getElementById('themeDropdown');
+  if (!panel || !old) return;
+  const grp = old.closest('.set-group');
+  let card = document.getElementById('spAppearance');
+  if (!card) {
+    card = document.createElement('div');
+    card.className = 'set-group sp-appear';
+    card.id = 'spAppearance';
+    grp.parentNode.insertBefore(card, grp);
+    grp.classList.add('sp-hide');
+  }
+  const P = specThemeParts(lsGet('vex_theme') || 'dark-grey'), cap = a => a.charAt(0).toUpperCase() + a.slice(1);
+  const name = a => a === 'red' ? 'Red alliance' : a === 'blue' ? 'Blue alliance' : cap(a);
+  card.innerHTML = `<div class="sp-chart-h"><h3 class="set-h">Appearance</h3><span class="sp-seg sp-mode" role="group" aria-label="Mode">${['dark', 'light'].map(m => `<button type="button" class="${P.mode === m ? 'on' : ''}" aria-pressed="${P.mode === m}" onclick="applyTheme(specThemeName('${teamAttr(m)}', '${teamAttr(P.acc)}'))">${cap(m)}</button>`).join('')}</span></div>
+    <div class="sp-chart-h"><span class="sp-h2" style="font-size:15px">Color theme</span><span class="sp-cap"><span class="sp-ml">${name(P.acc)}</span> · 17 themes</span></div>
+    <div class="sp-swatches" role="radiogroup" aria-label="Color theme">${SPEC_ACCENTS.map(a => `<button type="button" role="radio" aria-checked="${a === P.acc}" aria-label="${name(a)}" class="sp-sw${a === P.acc ? ' on' : ''}" onclick="applyTheme(specThemeName('${teamAttr(P.mode)}', '${teamAttr(a)}'))">
+      <i style="background:${a === 'red' || a === 'blue' ? 'var(--sp-raised)' : SP_ACC_HEX[a]}">${a === 'red' ? 'R' : a === 'blue' ? 'B' : ''}${a === P.acc ? spI('check') : ''}</i><span>${name(a)}</span></button>`).join('')}</div>
+    <div class="sp-note">${spI('info')} Red and blue use grey controls and make the chosen alliance's marker wider.</div>`;
+}
+// ══ ?ui=spec end ═══════════════════════════════════════════════════════════
 
 // ═══════════════════════════════════════════════════════════════
 // PHONES (v81) — favorites, and a search form that gets out of the way
