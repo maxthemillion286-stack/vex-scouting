@@ -3684,7 +3684,7 @@
   html.sp-on .sp-top { position: sticky; top: 0; z-index: 900; background: color-mix(in srgb, var(--sp-canvas) 92%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--sp-line); }
   html.sp-on .sp-top-in { max-width: 1344px; margin: 0 auto; height: 64px; padding: 0 24px; display: flex; align-items: center; gap: 28px; }
   html.sp-on .sp-logo { display: flex; align-items: center; gap: 9px; padding: 0; margin: 0; background: none; border: 0; color: var(--sp-ink); font-size: 17px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-  html.sp-on .sp-logo svg { width: 26px; height: 26px; }
+  html.sp-on .sp-logo svg { width: 22px; height: 22px; }
   html.sp-on .sp-nav { display: flex; align-items: stretch; gap: 2px; height: 100%; flex: 1; min-width: 0; }
   html.sp-on .sp-nav button { position: relative; padding: 0 12px; background: none; border: 0; color: var(--sp-muted); font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; }
   html.sp-on .sp-nav button.on { color: var(--sp-ink); }
@@ -5092,7 +5092,7 @@ function rwMergePublished(eid, local) {
 // One release number across index.html, proxy.js and sw.js, so the debug page
 // can prove all three are the versions you just deployed. Bump all three
 // together; a mismatch means one of the files didn't land.
-const APP_BUILD = 'v223';
+const APP_BUILD = 'v224';
 
 const vsDebug = {
   errors: [],        // last few failed API calls
@@ -8165,7 +8165,8 @@ const SP_I = {
   eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>'
 };
 const spI = (k, cls) => `<svg class="sp-i${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${SP_I[k] || ''}</svg>`;
-const SP_LOGO = '<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M1.5 4h6.2L13 15.6 18.3 4h6.2L14.8 23h-3.6z" style="fill:var(--sp-accent)"/><path d="M7.7 4h3.6L13 7.9 14.7 4h3.6L13 15.6z" style="fill:color-mix(in srgb, var(--sp-accent) 55%, var(--sp-canvas))"/></svg>';
+// v224: "i dont like the new logo, get rid of it": the site's own hexagon.
+const SP_LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path style="fill:var(--sp-ink)" d="M12 2L2 7v10l10 5 10-5V7L12 2zm0 2.18L20 8.5v7L12 19.82 4 15.5v-7L12 4.18z"/></svg>';
 
 const SP_TABS = [['home', 'My team'], ['scout', 'Scout'], ['skills', 'Skills rankings'], ['tournament', 'Tournament'], ['rewatch', 'Jumper'], ['simulator', 'Finder']];
 const SP_BOTTOM = [['home', 'My team', 'home'], ['favs', 'Favorites', 'star'], ['scout', 'Scout', 'scout'], ['tournament', 'Tournament', 'trophy']];
@@ -8585,8 +8586,9 @@ function specScoutTeam(dd, f) {
   const stats = [['Win rate', g('win rate')], ['AWP rate', g('awp %')], ['Best skills', g('highest skills')], ['Signature win rate', g('sig win rate')], ['Matches', g('total matches')], ['Events', g('events played')]];
   stats[2][1] = { v: stats[2][1].v, s: stats[2][1].s.replace(/(\d+) driver (\d+) auton/, '$1 driver · $2 auton') };
   stats[1][1] = { v: stats[1][1].v, s: stats[1][1].s.replace(/^(\d+) of (\d+)$/, '$1 of $2 quals') };
-  // v222: "normal AP" too: Autonomous Points a qualification match, as ranked.
-  stats.splice(2, 0, ['AP a match', { v: dd.apPerMatch !== null && dd.apPerMatch !== undefined ? dd.apPerMatch.toFixed(1) : '—', s: dd.apTotal !== null && dd.apTotal !== undefined ? `${dd.apTotal} AP this season` : 'no data' }]);
+  // v224: "ap percentage": the share of qualifiers whose autonomous bonus it
+  // won (from its Autonomous Points: 10 a bonus won, 5 a tie).
+  stats.splice(2, 0, ['AP rate', { v: dd.autonRate !== null && dd.autonRate !== undefined ? Math.round(dd.autonRate) + '%' : '—', s: dd.apTotal !== null && dd.apTotal !== undefined ? `${dd.apTotal} AP · ${dd.totalRankedMatches} quals` : 'no data' }]);
   const radar = host.querySelector('.radar-svg');
   let axes = [];
   try { axes = JSON.parse((radar && radar.getAttribute('data-axes')) || '[]'); } catch (e) {}
@@ -8842,7 +8844,7 @@ function specCompare() {
   const rows = [
     ['Win rate', d => [pct(d.winRate), d.total ? rec(d.wins, d.losses, d.ties) + ' record' : 'no matches']],
     ['AWP rate', d => [pct(d.awpRate), d.totalRankedMatches ? `${d.finalAwpCount} of ${d.totalRankedMatches} quals` : 'no data']],
-    ['AP a match', d => [d.apPerMatch !== null && d.apPerMatch !== undefined ? d.apPerMatch.toFixed(1) : '—', d.apTotal !== null && d.apTotal !== undefined ? `${d.apTotal} total` : 'no data']],
+    ['AP rate', d => [d.autonRate !== null && d.autonRate !== undefined ? Math.round(d.autonRate) + '%' : '—', d.apTotal !== null && d.apTotal !== undefined ? `${d.apTotal} AP · ${d.totalRankedMatches} quals` : 'no data']],
     ['Best skills', d => [String(d.officialCombined || (d.progSkill + d.driverSkill) || '—'), `${d.driverSkill || 0} driver · ${d.progSkill || 0} auton`]],
     ['Signature win rate', d => [pct(d.sigWinRate), d.sigTotal ? rec(d.sigWins, d.sigLosses, d.sigTies) + ' record' : 'none played']],
     ['Matches', d => [String(d.total || 0), `${(d.rankings || []).reduce((a, r) => a + ((r.wins || 0) + (r.losses || 0) + (r.ties || 0)), 0)} qualifications`]],
@@ -9141,7 +9143,7 @@ async function specHome() {
     ['Best skills', String(d.officialCombined || (d.progSkill + d.driverSkill) || '—'), `${d.driverSkill || 0} driver · ${d.progSkill || 0} auton`],
     ['Win rate', pct(d.winRate), d.total ? `${d.wins}–${d.losses}${d.ties ? '–' + d.ties : ''} record` : 'no matches'],
     ['AWP rate', pct(d.awpRate), d.totalRankedMatches ? `${d.finalAwpCount} of ${d.totalRankedMatches} qualifiers` : 'no data'],
-    ['AP a match', d.apPerMatch !== null && d.apPerMatch !== undefined ? d.apPerMatch.toFixed(1) : '—', d.apTotal !== null && d.apTotal !== undefined ? `${d.apTotal} AP total` : 'no data'],
+    ['AP rate', d.autonRate !== null && d.autonRate !== undefined ? Math.round(d.autonRate) + '%' : '—', d.apTotal !== null && d.apTotal !== undefined ? `${d.apTotal} AP · ${d.totalRankedMatches} quals` : 'no data'],
     ['Events', String((d.eventsList || []).length), `${(d.eventsList || []).filter(e => /signature/i.test(e.name || '')).length} signature event`]
   ];
   const loc = d.locationStr && d.locationStr !== '—' ? d.locationStr : '';
@@ -21696,7 +21698,7 @@ function renderDetailedTeam(d, eventFilter) {
         ${row('AWP %', fmt(d.awpRate))}
         ${row('AWP Won', d.totalRankedMatches > 0 ? `${d.finalAwpCount} / ${d.totalRankedMatches}` : '<span class="na">N/A</span>')}
         ${row('Auton Win %', fmt(d.autonRate))}
-        ${row('AP a match', d.apPerMatch !== null && d.apPerMatch !== undefined ? `${d.apPerMatch.toFixed(1)} <span class="na">(${d.apTotal} total)</span>` : '<span class="na">N/A</span>')}
+        ${row('AP', d.apTotal !== null && d.apTotal !== undefined ? `${d.apTotal} <span class="na">in ${d.totalRankedMatches} quals</span>` : '<span class="na">N/A</span>')}
       </div>
       <div class="stat-group">
         <div class="stat-group-label">Signature Events</div>

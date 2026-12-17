@@ -5,7 +5,7 @@ with no memory of the sessions that produced it. Read this before changing
 anything in the Jumper or `api/proxy.js`; several of the bugs below were fixed,
 regressed, and fixed again because the reasoning wasn't written down.
 
-Current release: **v223**. Everything green: 157 test files.
+Current release: **v224**. Everything green: 157 test files.
 
 **Since v132 the page is edited in `src/index.html` and `index.html` is BUILT** (`node tools/build.mjs`, needs `npm install`). Never edit `index.html` by hand; t122 fails if it is not exactly what the source builds. `APP_BUILD` lives in `src/index.html`. (The `v19` in §8's
 example output is an example; the number in the three files is what counts.)
@@ -2972,6 +2972,12 @@ on 2026-11-16 mentioned a 10-point autonomous bonus for qualification matches,
 so `VT_PTS_AUTO` may be 2 high — negligible against match totals, but check.
 Matches tracked before v115 have no pins and cannot be checked without being
 tracked again.
+
+**v224 — AP as a percentage; the old logo.** "ap percentage and i dont like
+the new logo get rid of it": ?ui=spec shows "AP rate" (`autonRate`: the share
+of qualifiers whose autonomous bonus it won, from its AP) with the AP total
+under it; the breakdown's row is "AP" (the total). The top bar's logo is the
+site's hexagon again. Check: t199.
 
 **v223 — Scout's tabs and breakdown.** "swap stat breakdown and matches,
 events should be in overview and so should season so far, these [the
