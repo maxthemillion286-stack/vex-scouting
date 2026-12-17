@@ -57,7 +57,8 @@ console.log('\n· settings and my team');
 
   // The theme choices moved here and still work.
   store.vex_my_team = '';
-  ok('sixteen themes on the Settings tab', win.document.querySelectorAll('#tab-settings .theme-option').length === 16);
+  // v217 added Lavender / black (the ?ui=dash screenshot's colour): seventeen.
+  ok('seventeen themes on the Settings tab', win.document.querySelectorAll('#tab-settings .theme-option').length === 17);
   ok('none left in the header', !win.document.querySelector('header .theme-option, header .theme-btn'));
   win.applyTheme('dark-blue');
   ok('picking one applies and stores it', win.document.body.classList.contains('theme-dark-blue') && store.vex_theme === 'dark-blue');
