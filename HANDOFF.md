@@ -5,7 +5,7 @@ with no memory of the sessions that produced it. Read this before changing
 anything in the Jumper or `api/proxy.js`; several of the bugs below were fixed,
 regressed, and fixed again because the reasoning wasn't written down.
 
-Current release: **v221**. Everything green: 156 test files.
+Current release: **v222**. Everything green: 157 test files.
 
 **Since v132 the page is edited in `src/index.html` and `index.html` is BUILT** (`node tools/build.mjs`, needs `npm install`). Never edit `index.html` by hand; t122 fails if it is not exactly what the source builds. `APP_BUILD` lives in `src/index.html`. (The `v19` in §8's
 example output is an example; the number in the three files is what counts.)
@@ -2972,6 +2972,20 @@ on 2026-11-16 mentioned a 10-point autonomous bonus for qualification matches,
 so `VT_PTS_AUTO` may be 2 high — negligible against match totals, but check.
 Matches tracked before v115 have no pins and cannot be checked without being
 tracked again.
+
+**v222 — AP, True Skill by robot, real numbers, a chart to glance at.**
+"can there also be normal AP": `apTotal` / `apPerMatch` from the rankings'
+AP, in the breakdown, Scout's row, My team's and Compare. "make the
+trueskill more accurate based on how a team performs individually": in
+`sim_buildRatingsFromEventUncached`, where the tracker picked out both robots
+of an alliance, its score is also split between them by the points each
+scored (`sim_trackedPoints`, `sim_splitObs`: one observation per robot at
+half an alliance's weight, `split: 1`, left out of the residual spread). Team
+profile: the bar keeps its 0–100 score, the number beside it is the real one
+(`specProfileShown`: 56%, #167, ±18 pts, 1.3 WP, 32 matches, 8.0*). Score
+chart: "it looks very erratic … something to see at a quick glance": an
+average of the last 5 (3 under 12 matches) by default, with "Each match", and
+one line above it (last few against the season). Check: t199.
 
 **v221 — My team without the "Go to" buttons.** "arent they just repeats of
 things that can already be done": they were (the top bar has every page), so

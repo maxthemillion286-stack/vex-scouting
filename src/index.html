@@ -3877,7 +3877,7 @@
   html.sp-on .sp-tip[hidden] { display: none; }
   html.sp-on .sp-tip .sp-i { width: 14px; height: 14px; vertical-align: -2px; }
   html.sp-on .sp-bars { display: grid; gap: 15px; }
-  html.sp-on .sp-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(70px, 1fr) 34px; align-items: center; gap: 14px; font-size: 14px; }
+  html.sp-on .sp-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(60px, 0.9fr) 78px; align-items: center; gap: 14px; font-size: 14px; }
   html.sp-on .sp-bar-k { color: var(--sp-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   html.sp-on .sp-bar-t { height: 6px; border-radius: 3px; background: var(--sp-raised); overflow: hidden; }
   html.sp-on .sp-bar-t i { display: block; height: 100%; border-radius: 3px; background: var(--sp-accent); }
@@ -3934,7 +3934,7 @@
   html.sp-on .sp-cmp-t tr.sec th, html.sp-on .sp-cmp-t tr.sec td { padding-top: 22px; border-bottom: 0; }
   html.sp-on .sp-cmp-t tr.pr th, html.sp-on .sp-cmp-t tr.pr td { border-bottom: 0; padding-top: 6px; padding-bottom: 6px; font-size: 13px; }
   html.sp-on .sp-cmp-t tr.pr td { display: table-cell; }
-  html.sp-on .sp-cmp-t tr.pr td b { display: inline-block; width: 30px; font-size: 13.5px; }
+  html.sp-on .sp-cmp-t tr.pr td b { display: inline-block; min-width: 64px; font-size: 13.5px; }
   html.sp-on .sp-cbar { display: inline-block !important; width: calc(100% - 44px); max-width: 120px; height: 6px; border-radius: 3px; background: var(--sp-raised); vertical-align: middle; margin-right: 10px; overflow: hidden; }
   html.sp-on .sp-cbar i { display: block; height: 100%; border-radius: 3px; background: var(--sp-accent); }
   html.sp-on .sp-cmp-trk td { font-size: 14px; color: var(--sp-ink); }
@@ -4144,6 +4144,16 @@
   @media (max-width: 720px) {
         html.sp-on .sp-pager .sp-pg:not(.on) { display: none; }
   }
+
+  html.sp-on .sp-scout-grid { align-items: start; }
+  html.sp-on .sp-glance-row { margin-bottom: 6px; }
+  html.sp-on .sp-glance { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font-size: 14px; color: var(--sp-secondary); }
+  html.sp-on .sp-glance b { color: var(--sp-ink); font-size: 18px; font-weight: 600; }
+  html.sp-on .sp-up { color: var(--sp-positive); font-weight: 500; }
+  html.sp-on .sp-dn { color: var(--sp-caution); font-weight: 500; }
+  html.sp-on .sp-scores .sp-seg button { height: 28px; padding: 0 10px; border: 0; border-radius: 7px; background: none; color: var(--sp-muted); font-size: 12.5px; font-weight: 500; cursor: pointer; }
+  html.sp-on .sp-scores .sp-seg button.on { background: var(--sp-raised); color: var(--sp-ink); }
+  html.sp-on .sp-dot-raw { fill: var(--sp-accent); opacity: 0.35; }
   /* ══ ?ui=spec end ═══════════════════════════════════════════════════════ */
   /* Which look this is, and the way back. */
   .ui-chip { position: fixed; right: 14px; bottom: 14px; z-index: 60; display: flex; gap: 10px; align-items: center;
@@ -5066,7 +5076,7 @@ function rwMergePublished(eid, local) {
 // One release number across index.html, proxy.js and sw.js, so the debug page
 // can prove all three are the versions you just deployed. Bump all three
 // together; a mismatch means one of the files didn't land.
-const APP_BUILD = 'v221';
+const APP_BUILD = 'v222';
 
 const vsDebug = {
   errors: [],        // last few failed API calls
@@ -8559,6 +8569,8 @@ function specScoutTeam(dd, f) {
   const stats = [['Win rate', g('win rate')], ['AWP rate', g('awp %')], ['Best skills', g('highest skills')], ['Signature win rate', g('sig win rate')], ['Matches', g('total matches')], ['Events', g('events played')]];
   stats[2][1] = { v: stats[2][1].v, s: stats[2][1].s.replace(/(\d+) driver (\d+) auton/, '$1 driver · $2 auton') };
   stats[1][1] = { v: stats[1][1].v, s: stats[1][1].s.replace(/^(\d+) of (\d+)$/, '$1 of $2 quals') };
+  // v222: "normal AP" too: Autonomous Points a qualification match, as ranked.
+  stats.splice(2, 0, ['AP a match', { v: dd.apPerMatch !== null && dd.apPerMatch !== undefined ? dd.apPerMatch.toFixed(1) : '—', s: dd.apTotal !== null && dd.apTotal !== undefined ? `${dd.apTotal} AP this season` : 'no data' }]);
   const radar = host.querySelector('.radar-svg');
   let axes = [];
   try { axes = JSON.parse((radar && radar.getAttribute('data-axes')) || '[]'); } catch (e) {}
@@ -8582,9 +8594,10 @@ function specScoutTeam(dd, f) {
     <div class="sp-pane" data-pane="ov">
       <div class="sp-stats">${stats.map(([k, x]) => `<div class="sp-stat"><div class="sp-stat-k">${k}</div><div class="sp-stat-v">${esc(x.v)}</div><div class="sp-stat-s">${esc(x.s)}</div></div>`).join('')}</div>
       <div class="sp-scout-grid">
-        <div class="sp-chart sp-prof"><div class="sp-chart-h"><span class="sp-h2">Team profile</span><span class="sp-cap">0–100</span></div><div class="sp-bars"></div><div class="sp-track-note"></div></div>
+        <div class="sp-chart sp-prof"><div class="sp-chart-h"><span class="sp-h2">Team profile</span><span class="sp-cap">Bars 0–100 · hover for how</span></div><div class="sp-bars"></div><div class="sp-track-note"></div></div>
         <div class="sp-chart sp-scores"><div class="sp-chart-h"><span class="sp-h2">Match scores</span><span class="sp-legend"><span><i class="sp-k-own"></i>${esc(num)} alliance</span><span><i class="sp-k-opp"></i>Opponents</span></span></div>
-          <div class="sp-cap">${S.length} played · ${won} won</div><div class="sp-plot"></div></div>
+          <div class="sp-chart-h sp-glance-row"><div class="sp-glance">${specGlance(S)}</div><span class="sp-seg"><button type="button" data-mode="avg" class="${window._spScoreMode === 'each' ? '' : 'on'}" onclick="specScoreMode(this, 'avg')">Average</button><button type="button" data-mode="each" class="${window._spScoreMode === 'each' ? 'on' : ''}" onclick="specScoreMode(this, 'each')">Each match</button></span></div>
+          <div class="sp-plot"></div></div>
       </div>
       <div class="sp-pros"><div class="sp-chart-h"><span class="sp-h2">Pros and cons</span><span class="sp-cap">From official results${''}</span></div>
         <ul>${sentences.map(([k, s]) => `<li class="${k === '+' ? 'up' : 'down'}"><b>${k === '+' ? '+' : '–'}</b><span>${esc(s)}</span></li>`).join('') || '<li class="none">No played matches yet.</li>'}</ul></div>
@@ -8601,7 +8614,7 @@ function specScoutTeam(dd, f) {
   if (picker) wrap.querySelector('.sp-filter-slot').appendChild(picker);
   const pane = window._spScoutPane || 'ov';
   if (pane !== 'ov') specScoutPane(wrap.querySelector(`.sp-tabs [data-pane="${pane}"]`));
-  specBars(wrap.querySelector('.sp-bars'), axes, null);
+  specBars(wrap.querySelector('.sp-bars'), axes, null, dd);
   const plot = wrap.querySelector('.sp-plot');
   plot._S = S;
   specScoreChart(plot);
@@ -8614,11 +8627,11 @@ function specScoutTeam(dd, f) {
     if (T && T.P) {
       const P = T.P, tracked = T.per.size || Math.round(T.n);
       const extra = [
-        { label: 'Scoring', value: Math.min(100, P.pins / 12 * 100), star: true, title: `${P.pins.toFixed(1)} pins a match; 12 or more is 100` },
-        { label: 'Autonomous', value: Math.min(100, (P.auto || 0) / 6 * 100), star: true, title: `${(P.auto || 0).toFixed(1)} pins in autonomous; 6 or more is 100` }
+        { label: 'Pins a match', value: Math.min(100, P.pins / 12 * 100), shown: P.pins.toFixed(1) + '*', star: true, title: 'Pins it scores a match. The bar: 12 or more is 100.' },
+        { label: 'Autonomous pins', value: Math.min(100, (P.auto || 0) / 6 * 100), shown: (P.auto || 0).toFixed(1) + '*', star: true, title: 'Pins it scores in autonomous. The bar: 6 or more is 100.' }
       ];
-      if (P.t5) extra.push({ label: 'Speed', value: Math.max(0, Math.min(100, (60 - P.t5) / 40 * 100)), star: true, title: `Fastest 5 pins in ${P.t5.toFixed(1)} s; 20 s or faster is 100` });
-      specBars(wrap.querySelector('.sp-bars'), axes, extra);
+      if (P.t5) extra.push({ label: 'Fastest 5 pins', value: Math.max(0, Math.min(100, (60 - P.t5) / 40 * 100)), shown: P.t5.toFixed(1) + ' s*', star: true, title: 'Its quickest stretch of 5 pins. The bar: 20 s or faster is 100, 60 s or slower is 0.' });
+      specBars(wrap.querySelector('.sp-bars'), axes, extra, dd);
       note.innerHTML = `<span>* Tracked by machine learning · ${tracked} of ${S.length || dd.total || 0} matches tracked</span><button type="button" class="sp-link" onclick="specGoJumper('${teamAttr(num)}')">Open Jumper ${spI('ext')}</button>`;
       // and a sentence or two among the pros and cons
       const ul = wrap.querySelector('.sp-pros ul');
@@ -8630,6 +8643,15 @@ function specScoutTeam(dd, f) {
         ? `<button type="button" class="sp-link" onclick="specSendTeam('${teamAttr(num)}', this)">Send its matches to the app</button>` : ''}`;
     }
   });
+}
+// One line to read at a glance: the last few matches against the season.
+function specGlance(S) {
+  if (!S.length) return '<span class="sp-cap">No matches played yet.</span>';
+  const won = S.filter(x => x.s > x.o).length, avg = a => a.reduce((t, x) => t + x, 0) / (a.length || 1);
+  const K = S.length >= 12 ? 5 : 3, last = S.slice(-K);
+  const la = avg(last.map(x => x.s)), sa = avg(S.map(x => x.s)), lo = avg(last.map(x => x.o)), d = Math.round(la - sa);
+  const trend = S.length < 2 * K ? '' : d >= 5 ? `<span class="sp-up">▲ ${d} on its season average</span>` : d <= -5 ? `<span class="sp-dn">▼ ${-d} under its season average</span>` : '<span class="sp-cap">level with its season average</span>';
+  return `<span><b>${Math.round(la)}</b> to <b>${Math.round(lo)}</b> a match over the last ${last.length}</span>${trend}<span class="sp-cap">${won} of ${S.length} won</span>`;
 }
 function specScoutPane(btn) {
   if (!btn) return;
@@ -8655,47 +8677,87 @@ function specGoJumper(num) {
   const i = document.getElementById('rwTeamInput');
   if (i) { i.value = num; try { rewatchLoadTeam(); } catch (e) {} }
 }
-// Labelled bars: name, a 6 px bar on 0–100, the number. Tracker ones marked *.
-function specBars(host, axes, extra) {
+// What each profile bar stands for, as the real number (v222: "i would like
+// team profile to have actual numbers instead of a 1-100 scale … it can have
+// a 1-100 scale, just display actual data"). The bar keeps the 0–100 score.
+function specProfileShown(dd, label, value) {
+  const has = value !== null && value !== undefined && !isNaN(value);
+  if (label === 'Win Rate' || label === 'AWP') return has ? Math.round(value) + '%' : null;
+  if (label === 'World Skills') return dd && dd.worldSkillsRank ? '#' + dd.worldSkillsRank : null;
+  if (label === 'Consistency') {
+    const sc = (dd && dd.scores) || [];
+    if (sc.length < 3) return null;
+    const m = sc.reduce((a, b) => a + b, 0) / sc.length, sd = Math.sqrt(sc.reduce((a, b) => a + (b - m) * (b - m), 0) / sc.length);
+    return '±' + Math.round(sd) + ' pts';
+  }
+  if (label === 'Qual WP') return dd && dd.avgWp !== null && dd.avgWp !== undefined ? Number(dd.avgWp).toFixed(1) + ' WP' : null;
+  if (label === 'Experience') return dd ? `${dd.total || 0} matches` : null;
+  return has ? String(Math.round(value)) : null;
+}
+const SP_PROFILE_TIP = {
+  'Win Rate': 'Matches won. The bar is the same percentage.',
+  'AWP': 'Qualifiers with the autonomous win point. The bar is the same percentage.',
+  'World Skills': 'World skills rank. The bar is the share of teams ranked below it.',
+  'Consistency': 'How far its alliance\'s scores usually stray from their average. The bar: 100 is every match the same.',
+  'Qual WP': 'Win points a qualification match. The bar: 3 WP a match is 100.',
+  'Experience': 'Matches played this season. The bar: 60 matches is 100.'
+};
+// Labelled bars: name, a 6 px bar on 0–100, the real number. Tracker ones marked *.
+function specBars(host, axes, extra, dd) {
   if (!host) return;
   const ph = vsIsPhone(), LONG = { 'AWP': ph ? 'AWP' : 'Autonomous win point', 'Qual WP': ph ? 'Qual. WP' : 'Qualification WP' };
-  const all = (axes || []).map(a => ({ label: LONG[a.label] || (a.label.charAt(0) + a.label.slice(1).toLowerCase()), value: a.value })).concat(extra || []);
+  const all = (axes || []).map(a => ({ label: LONG[a.label] || (a.label.charAt(0) + a.label.slice(1).toLowerCase()), value: a.value, shown: specProfileShown(dd, a.label, a.value), title: SP_PROFILE_TIP[a.label] })).concat(extra || []);
   host.innerHTML = all.map(a => {
     const has = a.value !== null && a.value !== undefined && !isNaN(a.value), v = has ? Math.round(Math.max(0, Math.min(100, a.value))) : null;
-    return `<div class="sp-bar"${a.title ? ` title="${esc(a.title)}"` : ''}><span class="sp-bar-k">${esc(a.label)}${a.star ? '*' : ''}</span><span class="sp-bar-t"><i style="width:${v || 0}%"></i></span><span class="sp-bar-v${has ? '' : ' none'}">${has ? v + (a.star ? '*' : '') : '—'}</span></div>`;
+    const shown = a.shown !== undefined && a.shown !== null ? a.shown : has ? String(v) : null;
+    return `<div class="sp-bar"${a.title ? ` title="${esc(a.title)}"` : ''}><span class="sp-bar-k">${esc(a.label)}${a.star ? '*' : ''}</span><span class="sp-bar-t"><i style="width:${v || 0}%"></i></span><span class="sp-bar-v${shown ? '' : ' none'}">${shown ? esc(shown) : '—'}</span></div>`;
   }).join('');
 }
 function specObserveWidth(el, draw) {
   if (!window.ResizeObserver) return;
   new ResizeObserver(() => { if (el._w !== el.clientWidth) { el._w = el.clientWidth; draw(el); } }).observe(el);
 }
-// The season's scores: the team's alliance a solid line, opponents dashed.
+// The season's scores. v222: "it looks very erratic, i need something to see
+// at a quick glance": by default each point is the average of the last few
+// matches (the team's alliance solid, opponents dashed), so the trend reads
+// at once; "Each match" shows every score as it was.
+const specRoll = (S, k, key) => S.map((x, i) => { const w = S.slice(Math.max(0, i - k + 1), i + 1); return w.reduce((a, y) => a + y[key], 0) / w.length; });
+function specScoreMode(btn, mode) {
+  const panel = btn.closest('.sp-scores'), box = panel && panel.querySelector('.sp-plot');
+  window._spScoreMode = mode;
+  panel.querySelectorAll('.sp-seg button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  if (box) specScoreChart(box);
+}
 function specScoreChart(box) {
   const S = box._S || [], W = Math.max(260, box.clientWidth), H = vsIsPhone() ? 200 : 236;
   if (!box.isConnected || !box.clientWidth) return;
   if (S.length < 2) { box.innerHTML = `<div class="sp-empty">${S.length ? `One match so far: ${S[0].s} to ${S[0].o}.` : 'No matches played yet.'}</div>`; return; }
+  const each = window._spScoreMode === 'each', K = S.length >= 12 ? 5 : 3;
+  const P = each ? S : (() => { const a = specRoll(S, K, 's'), b = specRoll(S, K, 'o'); return S.map((x, i) => ({ ...x, s: a[i], o: b[i], rs: x.s, ro: x.o })); })();
   const L = 34, R = 10, T = 12, B = 26, iw = W - L - R, ih = H - T - B;
-  const nice = v => { for (const s of [10, 20, 25, 30, 40, 50, 100, 200]) if (v <= s * 4) return s; return Math.ceil(v / 400) * 100; };
-  const top = nice(Math.max(...S.map(x => Math.max(x.s, x.o))) || 1), max = top * 4;
+  const nice = v => { for (const s of [10, 20, 25, 30, 40, 50, 60, 75, 100, 125, 150, 200]) if (v <= s * 4) return s; return Math.ceil(v / 400) * 100; };
+  const top = nice(Math.max(...P.map(x => Math.max(x.s, x.o)), ...(each ? [] : S.map(x => x.s))) || 1), max = top * 4;
   const X = i => L + i * iw / (S.length - 1), Y = v => T + ih - Math.min(1, v / max) * ih;
   let g = '';
   for (let k = 0; k <= 4; k++) { const y = Y(top * k).toFixed(1); g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" class="sp-gl"/><text x="${L - 8}" y="${(+y + 4).toFixed(1)}" text-anchor="end" class="sp-tick">${top * k}</text>`; }
   const step = Math.max(1, Math.ceil(S.length / Math.max(2, Math.floor(iw / 48))));
   S.forEach((x, i) => { if (i % step === 0 || i === S.length - 1) g += `<text x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" class="sp-tick">${esc(x.short)}</text>`; });
-  const line = k => S.map((x, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(x[k]).toFixed(1)}`).join('');
+  const line = k => P.map((x, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(x[k]).toFixed(1)}`).join('');
   const own = line('s'), area = `${own}L${X(S.length - 1).toFixed(1)},${T + ih}L${L},${T + ih}Z`;
-  const dots = S.length <= 40;
+  const dots = each && S.length <= 40;
   box.innerHTML = `<svg class="sp-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Scores in ${S.length} matches: ${esc(S.map(x => `${x.short} ${x.s} to ${x.o}`).join(', '))}">
       <defs><linearGradient id="spFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sp-accent)" stop-opacity=".28"/><stop offset="1" style="stop-color:var(--sp-accent)" stop-opacity="0"/></linearGradient></defs>
-      ${g}<path d="${area}" fill="url(#spFade)"/><path d="${line('o')}" class="sp-opp"/><path d="${own}" class="sp-own"/>
+      ${g}${each ? '' : S.map((x, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(x.s).toFixed(1)}" r="2" class="sp-dot-raw"/>`).join('')}<path d="${area}" fill="url(#spFade)"/><path d="${line('o')}" class="sp-opp"/><path d="${own}" class="sp-own"/>
       ${dots ? S.map((x, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(x.o).toFixed(1)}" r="2.6" class="sp-dot-o"/><circle cx="${X(i).toFixed(1)}" cy="${Y(x.s).toFixed(1)}" r="3" class="sp-dot-s"/>`).join('') : ''}
       <line class="sp-cross" x1="0" x2="0" y1="${T}" y2="${T + ih}"/></svg><div class="sp-tip" hidden></div>`;
   const svg = box.querySelector('svg'), tip = box.querySelector('.sp-tip'), cross = svg.querySelector('.sp-cross');
   const show = ev => {
     const r = svg.getBoundingClientRect(), mx = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
     const i = Math.max(0, Math.min(S.length - 1, Math.round((mx - L) / (iw / (S.length - 1))))), x = S[i], xx = X(i);
+    tip.style.minWidth = '180px';
     cross.setAttribute('x1', xx); cross.setAttribute('x2', xx); svg.classList.add('on');
-    tip.innerHTML = `<b>${esc(x.name)}</b>${x.ev ? `<span class="sp-cap">${esc(x.ev)}</span>` : ''}<div><i class="sp-k-own"></i>${x.s} <span class="sp-cap">points</span>${x.s > x.o ? ` <span class="sp-win">${spI('check')}</span>` : ''}</div><div><i class="sp-k-opp"></i>${x.o} <span class="sp-cap">opponents</span></div>`;
+    const a = P[i];
+    tip.innerHTML = `<b>${esc(x.name)}</b>${x.ev ? `<span class="sp-cap">${esc(x.ev)}</span>` : ''}<div><i class="sp-k-own"></i>${x.s} <span class="sp-cap">points</span>${x.s > x.o ? ` <span class="sp-win">${spI('check')}</span>` : ''}</div><div><i class="sp-k-opp"></i>${x.o} <span class="sp-cap">opponents</span></div>${each ? '' : `<span class="sp-cap">Last ${Math.min(K, i + 1)} matches: ${Math.round(a.s)} to ${Math.round(a.o)} a match</span>`}`;
     tip.hidden = false;
     const tw = tip.offsetWidth;
     tip.style.left = Math.max(0, xx + 14 + tw > W ? xx - 14 - tw : xx + 14) + 'px';
@@ -8759,6 +8821,7 @@ function specCompare() {
   const rows = [
     ['Win rate', d => [pct(d.winRate), d.total ? rec(d.wins, d.losses, d.ties) + ' record' : 'no matches']],
     ['AWP rate', d => [pct(d.awpRate), d.totalRankedMatches ? `${d.finalAwpCount} of ${d.totalRankedMatches} quals` : 'no data']],
+    ['AP a match', d => [d.apPerMatch !== null && d.apPerMatch !== undefined ? d.apPerMatch.toFixed(1) : '—', d.apTotal !== null && d.apTotal !== undefined ? `${d.apTotal} total` : 'no data']],
     ['Best skills', d => [String(d.officialCombined || (d.progSkill + d.driverSkill) || '—'), `${d.driverSkill || 0} driver · ${d.progSkill || 0} auton`]],
     ['Signature win rate', d => [pct(d.sigWinRate), d.sigTotal ? rec(d.sigWins, d.sigLosses, d.sigTies) + ' record' : 'none played']],
     ['Matches', d => [String(d.total || 0), `${(d.rankings || []).reduce((a, r) => a + ((r.wins || 0) + (r.losses || 0) + (r.ties || 0)), 0)} qualifications`]],
@@ -8766,11 +8829,12 @@ function specCompare() {
   ];
   const axes = d => {
     const world = d.worldSkillsRank && d.totalWorldTeams ? Math.max(0, (1 - d.worldSkillsRank / d.totalWorldTeams) * 100) : null;
-    return [['Win rate', d.winRate], ['Autonomous win point', d.awpRate], ['World skills', world], ['Consistency', d.consistency],
-      ['Qualification WP', d.avgWp !== null && d.avgWp !== undefined ? Math.min(100, d.avgWp / 3 * 100) : null], ['Experience', Math.min(100, ((d.total || 0) / 60) * 100)]];
+    const r = [['Win rate', d.winRate, 'Win Rate'], ['Autonomous win point', d.awpRate, 'AWP'], ['World skills', world, 'World Skills'], ['Consistency', d.consistency, 'Consistency'],
+      ['Qualification WP', d.avgWp !== null && d.avgWp !== undefined ? Math.min(100, d.avgWp / 3 * 100) : null, 'Qual WP'], ['Experience', Math.min(100, ((d.total || 0) / 60) * 100), 'Experience']];
+    return r.map(([k, v, key]) => [k, v, specProfileShown(d, key, v)]);
   };
   const col = i => `c${i}${i === 0 ? ' first' : ''}${i > 1 ? ' off' : ''}`;
-  const bar = v => v === null || v === undefined || isNaN(v) ? '<span class="sp-cap">—</span>' : `<span class="sp-cbar"><i style="width:${Math.round(Math.max(0, Math.min(100, v)))}%"></i></span><b>${Math.round(v)}</b>`;
+  const bar = (v, shown) => v === null || v === undefined || isNaN(v) ? '<span class="sp-cap">—</span>' : `<span class="sp-cbar"><i style="width:${Math.round(Math.max(0, Math.min(100, v)))}%"></i></span><b>${esc(shown || String(Math.round(v)))}</b>`;
   const A = D.map(axes);
   const wrap = document.createElement('div');
   wrap.className = 'sp-cmp';
@@ -8779,8 +8843,8 @@ function specCompare() {
       <button type="button" class="sp-btn sm" onclick="const i=document.getElementById('detailTeamInput');i.focus();i.select()">${spI('pencil')}Edit teams</button></div></div>
     <div class="sp-cmp-wrap"><table class="sp-cmp-t"><thead><tr><th class="lbl"><span class="sp-h2">Season stats</span></th>${D.map((d, i) => `<th class="${col(i)}"><span class="sp-tn">${esc(d.team.number)}</span><span class="sp-tname">${esc(d.team.team_name || '')}</span></th>`).join('')}</tr></thead>
     <tbody>${rows.map(([k, f]) => `<tr><th class="lbl">${k}</th>${D.map((d, i) => { const [v, sub] = f(d); return `<td class="${col(i)}"><b>${esc(v)}</b><span>${esc(sub)}</span></td>`; }).join('')}</tr>`).join('')}
-    <tr class="sec"><th class="lbl"><span class="sp-h2">Team profile</span> <span class="sp-cap">0–100</span></th>${D.map((d, i) => `<td class="${col(i)}"></td>`).join('')}</tr>
-    ${A[0].map(([k], j) => `<tr class="pr"><th class="lbl">${k}</th>${A.map((a, i) => `<td class="${col(i)}">${bar(a[j][1])}</td>`).join('')}</tr>`).join('')}
+    <tr class="sec"><th class="lbl"><span class="sp-h2">Team profile</span> <span class="sp-cap">bars 0–100</span></th>${D.map((d, i) => `<td class="${col(i)}"></td>`).join('')}</tr>
+    ${A[0].map(([k], j) => `<tr class="pr"><th class="lbl">${k}</th>${A.map((a, i) => `<td class="${col(i)}">${bar(a[j][1], a[j][2])}</td>`).join('')}</tr>`).join('')}
     </tbody><tbody class="sp-cmp-trk"></tbody></table></div>`;
   grid.classList.add('sp-hide');
   host.insertBefore(wrap, grid);
@@ -9056,6 +9120,7 @@ async function specHome() {
     ['Best skills', String(d.officialCombined || (d.progSkill + d.driverSkill) || '—'), `${d.driverSkill || 0} driver · ${d.progSkill || 0} auton`],
     ['Win rate', pct(d.winRate), d.total ? `${d.wins}–${d.losses}${d.ties ? '–' + d.ties : ''} record` : 'no matches'],
     ['AWP rate', pct(d.awpRate), d.totalRankedMatches ? `${d.finalAwpCount} of ${d.totalRankedMatches} qualifiers` : 'no data'],
+    ['AP a match', d.apPerMatch !== null && d.apPerMatch !== undefined ? d.apPerMatch.toFixed(1) : '—', d.apTotal !== null && d.apTotal !== undefined ? `${d.apTotal} AP total` : 'no data'],
     ['Events', String((d.eventsList || []).length), `${(d.eventsList || []).filter(e => /signature/i.test(e.name || '')).length} signature event`]
   ];
   const loc = d.locationStr && d.locationStr !== '—' ? d.locationStr : '';
@@ -20721,6 +20786,10 @@ async function gatherTeamData(teamNumber, seasonId, gradeLevel = 'High School') 
   if (autonRate === null && totalRankedMatches > 0 && rankingApTotal > 0) {
     autonRate = Math.min(100, rankingApTotal / 10 / totalRankedMatches * 100);
   }
+  // v222: "can there also be normal AP": the Autonomous Points RobotEvents
+  // ranks by, as a total and per qualification match.
+  const apTotal = totalRankedMatches > 0 ? rankingApTotal : null;
+  const apPerMatch = totalRankedMatches > 0 ? rankingApTotal / totalRankedMatches : null;
   const avgScore  = scores.length > 0 ? scores.reduce((a,b)=>a+b,0)/scores.length : null;
   const highScore = scores.length > 0 ? Math.max(...scores) : (rankingHighScore || null);
 
@@ -20874,7 +20943,7 @@ async function gatherTeamData(teamNumber, seasonId, gradeLevel = 'High School') 
     wins, losses, ties, total, winRate,
     sigWins, sigLosses, sigTies, sigTotal, sigWinRate,
     awpRate, finalAwpCount, totalRankedMatches,
-    autonRate, avgScore, highScore, consistency, avgWp, avgSp, avgRank,
+    autonRate, apTotal, apPerMatch, avgScore, highScore, consistency, avgWp, avgSp, avgRank,
     progSkill, driverSkill, officialCombined, hasSkills, skillsRankPlaceholder,
     worldSkillsRank, stateSkillsRank, regionSkillsRank,
     totalWorldTeams, totalStateTeams, totalRegionTeams,
@@ -21607,6 +21676,7 @@ function renderDetailedTeam(d, eventFilter) {
         ${row('AWP %', fmt(d.awpRate))}
         ${row('AWP Won', d.totalRankedMatches > 0 ? `${d.finalAwpCount} / ${d.totalRankedMatches}` : '<span class="na">N/A</span>')}
         ${row('Auton Win %', fmt(d.autonRate))}
+        ${row('AP a match', d.apPerMatch !== null && d.apPerMatch !== undefined ? `${d.apPerMatch.toFixed(1)} <span class="na">(${d.apTotal} total)</span>` : '<span class="na">N/A</span>')}
       </div>
       <div class="stat-group">
         <div class="stat-group-label">Signature Events</div>
@@ -22027,6 +22097,45 @@ function sim_renderEventPicker(containerId, choices, skuInputId, runFnName) {
     }).join('') + `</div>`;
 }
 
+// ── How each robot did on its own (v222) ───────────────────────────────────
+// Asked: "make the trueskill more accurate based on how a team performs
+// individually". The regression only sees an alliance's score, so two
+// partners share the credit unless their other matches tell them apart. Where
+// the robot tracker saw a match and picked out both robots of an alliance,
+// that score is also split between them by the points each one scored, as
+// one more observation per robot, at half the weight of an alliance's.
+const SIM_SPLIT_W = 0.5;
+async function sim_trackedPoints(numbers) {
+  const pts = new Map();   // 'ev:match' → Map(team number → its own points)
+  if (typeof vtTeamSumsMany !== 'function' || !numbers.length) return pts;
+  let many;
+  try { many = await Promise.race([vtTeamSumsMany(numbers), new Promise(r => setTimeout(() => r(null), 2500))]); } catch (e) { return pts; }
+  if (!many) return pts;
+  for (const [num, sums] of many) {
+    if (!sums || !sums.size) continue;
+    let picks;
+    try { picks = vtIdentify(num, sums); } catch (e) { continue; }
+    for (const [key, s] of sums) {
+      const p = picks.get(key);
+      const side = (s.red || []).includes(num) ? 'R' : (s.blue || []).includes(num) ? 'B' : null;
+      const r = p && side ? s[side + p.slot] : null;
+      if (!r || r.ys === null || r.ys === undefined) continue;
+      if (!pts.has(key)) pts.set(key, new Map());
+      pts.get(key).set(num, (r.ys || 0) * 10 + (r.as || 0) * 5);     // as vtCoachPins counts them
+    }
+  }
+  return pts;
+}
+// The extra observations for one alliance's score, or none.
+function sim_splitObs(pts, key, ids, nums, score, w) {
+  const m = pts.get(key);
+  if (!m || score === null || score === undefined || ids.length !== 2 || nums.length !== 2) return [];
+  const a = m.get(String(nums[0]).toUpperCase()), b = m.get(String(nums[1]).toUpperCase());
+  if (a === undefined || b === undefined || a + b <= 0) return [];
+  return [{ teams: [ids[0]], score: score * a / (a + b), w: w * SIM_SPLIT_W, split: 1 },
+          { teams: [ids[1]], score: score * b / (a + b), w: w * SIM_SPLIT_W, split: 1 }];
+}
+
 // ── Build event-wide True Skill from a resolved event object ──
 // ── Shared event-data cache: Match Day, Draft, Schedule & Bracket reuse ONE
 // download of an event's matches instead of each re-pulling hundreds of them.
@@ -22065,7 +22174,7 @@ async function sim_buildRatingsFromEventUncached(event, setStatus) {
   if (setStatus) setStatus('COMPUTING RATINGS...');
   await sleep(20);
 
-  const observations = [];
+  const observations = [], splitsTodo = [];
   const numById = {}; // id -> team number (from match data: t.team.name)
   const allEvtMs = allMatches.map(sim_matchTime).filter(Boolean);
   const newestEvtMs = allEvtMs.length ? Math.max(...allEvtMs) : null;
@@ -22093,12 +22202,26 @@ async function sim_buildRatingsFromEventUncached(event, setStatus) {
     const w = sim_recencyWeight(sim_matchTime(m), newestEvtMs);
     if (rScore !== null && rIds.length) observations.push({ teams: rIds, opp: bIds, score: rScore, w });
     if (bScore !== null && bIds.length) observations.push({ teams: bIds, opp: rIds, score: bScore, w });
+    splitsTodo.push({ m, rIds, bIds, rScore, bScore, w });
   }
+  // v222: what each robot did on its own, where the tracker saw it.
+  let splitN = 0;
+  try {
+    const pts = await sim_trackedPoints([...new Set(Object.values(numById).map(n => String(n).toUpperCase()))]);
+    if (pts.size) for (const x of splitsTodo) {
+      const key = `${(x.m.event && x.m.event.id) || event.id}:${x.m.id}`;
+      for (const [ids, sc] of [[x.rIds, x.rScore], [x.bIds, x.bScore]]) {
+        const extra = sim_splitObs(pts, key, ids, ids.map(id => numById[id]), sc, x.w);
+        splitN += extra.length / 2;
+        observations.push(...extra);
+      }
+    }
+  } catch (e) {}
 
   const { ratings, matchCount } = sim_computeOPR(observations, 0.5);
   // Spread around the score-only rating, measured BEFORE the AP adjustment: the
   // residuals are about how well scores are explained, and AP is not a score.
-  let { stdByTeam, globalStd } = sim_residualStd(observations, ratings);
+  let { stdByTeam, globalStd } = sim_residualStd(observations.filter(o => !o.split), ratings);   // v222: spread of alliance scores only
   let ap = { rate: new Map(), adj: new Map(), used: 0 };
   try {
     const ranks = [].concat(...(await Promise.all(rankLists)).map(l => l || []));
@@ -22121,7 +22244,7 @@ async function sim_buildRatingsFromEventUncached(event, setStatus) {
   try { tracking = sim_applyTracking(ratings, matchCount, await sim_trackIndex(numById, 1500)); } catch (e) {}
   const idByNum = {};
   for (const [id, num] of Object.entries(numById)) idByNum[num.toUpperCase()] = id;
-  return { event, ratings, stdByTeam, globalStd, matchCount, matches: allMatches, numById, idByNum, trackUsed: tracking.used, trackFitOn: tracking.fitOn,
+  return { event, ratings, stdByTeam, globalStd, matchCount, matches: allMatches, numById, idByNum, trackUsed: tracking.used, trackFitOn: tracking.fitOn, splitN,
     apRate: ap.rate, apAdj: ap.adj, apUsed: ap.used,
     cal, prior: season.prior, seasonUsed: season.used, seasonFitOn: season.fitOn, seasonOnly: season.seasonOnly };
 }

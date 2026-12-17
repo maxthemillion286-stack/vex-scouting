@@ -32,7 +32,8 @@ await win.eval('runDetailedScout()');
 await settle(win, 500);
 const sc = d.querySelector('#detailResults .sp-scout');
 ok('Scout: Overview, Matches, Stats breakdown', sc && [...sc.querySelectorAll('.sp-tabs button')].map(b => b.textContent.trim()).join('|') === 'Overview|Matches|Stats breakdown');
-ok('six headline numbers', sc && sc.querySelectorAll('.sp-stat').length === 6 && /89%/.test(sc.querySelector('.sp-stat-v').textContent));
+// v222 added AP a match: seven.
+ok('seven headline numbers', sc && sc.querySelectorAll('.sp-stat').length === 7 && /89%/.test(sc.querySelector('.sp-stat-v').textContent));
 ok('the team profile as six bars', sc && sc.querySelectorAll('.sp-bars .sp-bar').length === 6);
 ok('pros and cons as sentences', sc && sc.querySelectorAll('.sp-pros li').length >= 4 && /Won \d+ of the last \d+ matches\./.test(sc.querySelector('.sp-pros').textContent));
 ok('every played match in Matches', sc && sc.querySelectorAll('.sp-pane[data-pane="matches"] tbody tr').length === 9);
