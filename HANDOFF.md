@@ -5,7 +5,7 @@ with no memory of the sessions that produced it. Read this before changing
 anything in the Jumper or `api/proxy.js`; several of the bugs below were fixed,
 regressed, and fixed again because the reasoning wasn't written down.
 
-Current release: **v218**. Everything green: 154 test files.
+Current release: **v219**. Everything green: 155 test files.
 
 **Since v132 the page is edited in `src/index.html` and `index.html` is BUILT** (`node tools/build.mjs`, needs `npm install`). Never edit `index.html` by hand; t122 fails if it is not exactly what the source builds. `APP_BUILD` lives in `src/index.html`. (The `v19` in §8's
 example output is an example; the number in the three files is what counts.)
@@ -2972,6 +2972,23 @@ on 2026-11-16 mentioned a 10-point autonomous bonus for qualification matches,
 so `VT_PTS_AUTO` may be 2 high — negligible against match totals, but check.
 Matches tracked before v115 have no pins and cannot be checked without being
 tracked again.
+
+**v219 — ?ui=spec.** The owner had ChatGPT draw a design spec (14 pages,
+tokens, desktop 1440 and phone 390) and asked for it built, with: a top bar
+on a computer, 5 tabs + More on a phone, one season picker for the whole
+site, Scout as Overview / Matches / Stats breakdown, the team profile as bars
+with the robot tracker's measures among them (marked *, "tracked by machine
+learning"; not a section of its own), pros and cons as sentences, Compare as
+one table, the event's Teams as cards or a list with favourites, Matches as
+one table (Watch opens the Jumper), a Predictions tab, a pick list of your
+own order (kept per event and team), and colours following the theme. CSS
+and JS are each one block marked `?ui=spec begin` / `end` (CSS in the main
+style, JS before PHONES (v81) in the app script); the head script sets
+data-mode / data-accent before paint and calls `specLook()`. Pages are drawn
+by wrapping the app's own renderers (`specWrap`: the app draws, then the
+look redraws from the same data; if the look throws, the app's page stays).
+Skills rankings, Jumper, Finder and Favorites are the app's own, restyled.
+Check: t197.
 
 **v218 (app 2.70) — the database full.** The app's log, match after match:
 "storage: ERR DB capacity quota exceeded" (Upstash free plan, 250 MB). A

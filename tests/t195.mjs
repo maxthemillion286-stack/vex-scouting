@@ -6,7 +6,7 @@ let pass = 0, fail = 0;
 const ok = (name, cond, d) => { if (cond) { pass++; console.log('  ok   ' + name); } else { fail++; console.log('  FAIL ' + name + (d ? '\n         ' + d : '')); } };
 const src = fs.readFileSync('../src/index.html', 'utf8');
 console.log('t195 — v217: dash follows the theme');
-const css = src.slice(src.indexOf('/* ══ ?ui=dash'), src.indexOf('/* Which look this is, and the way back. */'));
+const css = src.slice(src.indexOf('/* ══ ?ui=dash'), src.includes('/* ══ ?ui=spec begin') ? src.indexOf('/* ══ ?ui=spec begin') : src.indexOf('/* Which look this is, and the way back. */'));
 ok('the dash look sets no accent colour of its own', !/--accent:/.test(css) && !/#8f84e0|rgba\(143,132,224/i.test(css));
 ok('its chart fills take the theme colour too', !/fill="#8f84e0"|stop-color="#8f84e0"/.test(src));
 ok('no window lights', !/dsh-lights/.test(src));

@@ -6,7 +6,7 @@ let pass = 0, fail = 0;
 const ok = (name, cond, d) => { if (cond) { pass++; console.log('  ok   ' + name); } else { fail++; console.log('  FAIL ' + name + (d ? '\n         ' + d : '')); } };
 const src = fs.readFileSync('../src/index.html', 'utf8');
 console.log('t193 — v215');
-ok('?ui=NAME picks a look before paint, kept on the device; ?ui=off goes back', /var UIS = \{ dash: 1 \};/.test(src) && /localStorage\.setItem\('vex_ui', want\)/.test(src) && /localStorage\.removeItem\('vex_ui'\)/.test(src));
+ok('?ui=NAME picks a look before paint, kept on the device; ?ui=off goes back', /var UIS = \{ dash: 1[^}]*\};/.test(src) && /localStorage\.setItem\('vex_ui', want\)/.test(src) && /localStorage\.removeItem\('vex_ui'\)/.test(src));
 // v216 rebuilt the look (a window with a rail of icons; t194); what stays is
 // that it has its own colours, puts the tabs at the side, and says how to leave.
 // v217: its colour is now the theme's (t195), so only its surfaces are its own.
