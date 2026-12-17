@@ -5,7 +5,7 @@ with no memory of the sessions that produced it. Read this before changing
 anything in the Jumper or `api/proxy.js`; several of the bugs below were fixed,
 regressed, and fixed again because the reasoning wasn't written down.
 
-Current release: **v215**. Everything green: 151 test files.
+Current release: **v216**. Everything green: 152 test files.
 
 **Since v132 the page is edited in `src/index.html` and `index.html` is BUILT** (`node tools/build.mjs`, needs `npm install`). Never edit `index.html` by hand; t122 fails if it is not exactly what the source builds. `APP_BUILD` lives in `src/index.html`. (The `v19` in §8's
 example output is an example; the number in the three files is what counts.)
@@ -2972,6 +2972,25 @@ on 2026-11-16 mentioned a 10-point autonomous bonus for qualification matches,
 so `VT_PTS_AUTO` may be 2 high — negligible against match totals, but check.
 Matches tracked before v115 have no pins and cannot be checked without being
 tracked again.
+
+**v216 — ?ui=dash, all out.** The owner: "you're keeping too much of the
+original design and just mostly changing colors … go all out copying it"
+(the screenshot: a dark analytics dashboard in a window). `LOOKS.dash` in the
+first script (the one with data-tests-src; the tests take the first script
+WITHOUT src= in its tag as the app, so keep that attribute) runs at
+DOMContentLoaded, before the app's own handlers, and MOVES (never copies)
+pieces into `.dsh`: a rail (lights, logo, `.tabs-nav`), a top bar
+(`.nav-history`, the page's name from the active tab, its "i", a search box,
+`#statusBadge`, `#myTeamLink`) and `#dshView` (the main `.container` and the
+footer). Wider than 720px the window is fixed and scrolls inside itself, so
+`window.scrollTo` is forwarded to `#dshView` there. Text with no small letters
+is rewritten in sentence case by a MutationObserver (abbreviations, digits,
+`.keep-case` and classes with "name" are left alone). Scout:
+`renderDetailedTeam` is wrapped to add "Points per match" (area chart from
+`_detailData.matches`, opponents dotted, hover tooltip) and "Team profile"
+(hatched bars from the radar's new `data-axes`), each beside three stat
+cards. The body stays hidden until `ui-ready`, which is set even if the look
+throws. Check: t194.
 
 **v215 — ?ui=, several events at once, Back.** `?ui=dash` (head script,
 before paint; kept in localStorage 'vex_ui'; `?ui=off` clears) puts

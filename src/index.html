@@ -26,33 +26,418 @@
      to be the app; this attribute keeps this small one out of that. -->
 <script data-tests-src="none">
 (function () {
+  // Looks that can be tried. A look is CSS under html.ui-NAME, plus, if it
+  // needs to move things, LOOKS.NAME below, run once the page is parsed.
   var UIS = { dash: 1 };
+  var ui = null;
   try {
     var q = new URLSearchParams(location.search), want = q.get('ui');
     if (want !== null) {
       want = String(want).toLowerCase();
       if (UIS[want]) localStorage.setItem('vex_ui', want); else localStorage.removeItem('vex_ui');
     }
-    var ui = localStorage.getItem('vex_ui');
-    if (ui && UIS[ui]) {
-      document.documentElement.className += ' ui-' + ui;
-      document.documentElement.dataset.ui = ui;
-      addEventListener('DOMContentLoaded', function () {
-        var el = document.getElementById('uiChip');
-        if (el) {
-          el.innerHTML = 'Trying the <b>' + ui + '</b> look · <a href="?ui=off">back to normal</a>';
-          el.hidden = false;
-          if (innerWidth < 700) setTimeout(function () { el.hidden = true; }, 6000);   // out of the way on a phone
-        }
-        // Tab names as words ("Skills rankings"), not capitals: flex buttons take no ::first-letter.
-        document.querySelectorAll('.tab-btn').forEach(function (b) {
-          var t = b.firstChild;
-          if (t && t.nodeType === 3 && t.nodeValue.trim()) { var v = t.nodeValue.trim().toLowerCase(); t.nodeValue = v.charAt(0).toUpperCase() + v.slice(1); }
-          if (b.dataset.short) { var w = b.dataset.short.toLowerCase(); b.dataset.short = w.charAt(0).toUpperCase() + w.slice(1); }
-        });
-      });
-    }
+    ui = localStorage.getItem('vex_ui');
   } catch (e) {}
+  if (!ui || !UIS[ui]) return;
+  var root = document.documentElement;
+  root.className += ' ui-' + ui;
+  root.dataset.ui = ui;
+
+  var LOOKS = {};
+
+  // ── dash (v216): the owner's screenshot of an analytics dashboard, copied
+  // as closely as the site allows: the page in a window, a rail of icons on
+  // the left, a top bar with the page's name, a search box and your team,
+  // stat cards, hatched lavender charts, words in sentence case. Everything
+  // is moved, not copied, so every id and handler keeps working.
+  LOOKS.dash = function () {
+    var d = document;
+    var $ = function (s, r) { return (r || d).querySelector(s); };
+    var mk = function (tag, cls, inner) { var e = d.createElement(tag); if (cls) e.className = cls; if (inner != null) e.innerHTML = inner; return e; };
+
+    // Words in sentence case, not capitals. The page writes many labels in
+    // capitals ("WIN RATE", "COMPARE SELECTED"); a text with no small letters
+    // is rewritten, keeping abbreviations and anything with a digit (team
+    // numbers, Q12) as they are. Names (any class with "name") are left alone.
+    var KEEP = /^(AWP|WP|AP|SP|V5RC|VRC|VEX|VEXU|VIQRC|IQ|OPR|DPR|CCWM|TBA|ID|AI|PDF|CSV|URL|YT|HS|MS|US|USA|ETA|FAQ|API|QF|SF|R16|II|III|IV|JSON|GPU|DQ|SKU|TV|OK|RE|AM|PM)$/;
+    var sc = function (s) {
+      if (!/[A-Z]{2}/.test(s) || /[a-z]/.test(s)) return s;
+      var first = true;
+      return s.replace(/[A-Za-z0-9][A-Za-z0-9'\u2019]*/g, function (w) {
+        var out = w;
+        if (!(KEEP.test(w) || /\d/.test(w))) { out = w.toLowerCase(); if (first) out = out.charAt(0).toUpperCase() + out.slice(1); }
+        first = false;
+        return out;
+      });
+    };
+    var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, CODE: 1, PRE: 1, KBD: 1 };
+    var caseText = function (t) {
+      var p = t.parentNode;
+      if (!p || p.nodeType !== 1 || SKIP[p.nodeName]) return;
+      var cls = p.getAttribute('class') || '';
+      if (/name|keep-case/.test(cls) || (p.closest && p.closest('.keep-case,[contenteditable="true"]'))) return;
+      var v = t.nodeValue, w = sc(v);
+      if (w !== v) t.nodeValue = w;
+    };
+    var caseAll = function (node) {
+      if (node.nodeType === 3) return caseText(node);
+      if (node.nodeType !== 1 || SKIP[node.nodeName]) return;
+      var it = d.createTreeWalker(node, 4), t;
+      while ((t = it.nextNode())) caseText(t);
+      var ph = node.querySelectorAll ? node.querySelectorAll('[placeholder]') : [];
+      for (var i = 0; i < ph.length; i++) { var a = ph[i].getAttribute('placeholder'), b = sc(a); if (a !== b) ph[i].setAttribute('placeholder', b); }
+    };
+
+    // Small line icons for the stat cards, by what the card counts.
+    var ICO = {
+      win: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8.5 20h7"/>',
+      event: '<rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+      match: '<path d="M5 19l14-14M15 5h4v4M9 19H5v-4M5 5l5 5M14 14l5 5"/>',
+      skill: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
+      sig: '<path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.9l-5.3 2.7 1-5.8-4.2-4.1 5.9-.9z"/>',
+      awp: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
+      any: '<path d="M5 19V11M12 19V5M19 19v-6"/>'
+    };
+    var icoFor = function (k) {
+      return /sig/.test(k) ? ICO.sig : /win|rank|record/.test(k) ? ICO.win : /event/.test(k) ? ICO.event
+        : /match|played/.test(k) ? ICO.match : /skill|score|point/.test(k) ? ICO.skill : /awp|wp/.test(k) ? ICO.awp : ICO.any;
+    };
+    var decorate = function (node) {
+      if (!node.querySelectorAll) return;
+      var cells = node.querySelectorAll('.ov-cell:not([data-dsh]), .md-stat:not([data-dsh])');
+      for (var i = 0; i < cells.length; i++) {
+        var c = cells[i]; c.setAttribute('data-dsh', '1');
+        var lab = c.querySelector('.ov-label, .md-stat-label'), big = c.querySelector('.ov-big, .md-stat-value'), sub = c.querySelector('.ov-sub, .md-stat-sub');
+        if (!lab) continue;
+        var k = (lab.textContent || '').toLowerCase();
+        lab.insertAdjacentHTML('afterbegin', '<svg class="dsh-ico" viewBox="0 0 24 24" aria-hidden="true">' + icoFor(k) + '</svg>');
+        // A win rate's card wears its record the way the screenshot wears a
+        // change: green from half up, red under it.
+        if (/win rate/.test(k) && big && sub) {
+          var n = parseFloat(big.textContent);
+          if (!isNaN(n)) sub.classList.add(n >= 50 ? 'dsh-up' : 'dsh-down');
+        }
+      }
+    };
+
+    var header = $('header'), nav = $('.tabs-nav'), hist = $('.nav-history'), foot = $('.site-foot');
+    var main = nav && nav.closest('.container');
+    if (!header || !nav || !main) return;
+
+    // Each page's own heading says what the top bar now says.
+    d.querySelectorAll('.tab-panel').forEach(function (panel) {
+      var l = panel.querySelector(':scope > .section-label, :scope > .section-label-row > .section-label');
+      if (l) l.classList.add('dsh-dup');
+    });
+    nav.querySelectorAll('.tab-btn').forEach(function (b) {
+      var t = b.firstChild, v = t && t.nodeType === 3 ? t.nodeValue.trim() : '';
+      b.setAttribute('data-label', sc(v));
+      b.setAttribute('data-label-short', sc(b.getAttribute('data-short') || v));
+      b.setAttribute('aria-label', sc(v));
+      if (b.getAttribute('data-tab') === 'info') b.classList.add('dsh-rail-foot');
+    });
+
+    var shell = mk('div', 'dsh'), rail = mk('aside', 'dsh-rail'), col = mk('div', 'dsh-main');
+    var top = mk('div', 'dsh-top'), view = mk('div', 'dsh-view');
+    view.id = 'dshView';
+    rail.appendChild(mk('div', 'dsh-lights', '<i></i><i></i><i></i>'));
+    var logo = mk('button', 'dsh-logo');
+    logo.type = 'button'; logo.title = 'VEX Scout: my team'; logo.setAttribute('aria-label', 'VEX Scout: my team');
+    var lm = $('.logo-mark svg', header);
+    if (lm) logo.appendChild(lm.cloneNode(true));
+    logo.onclick = function () { try { switchTab(window.vsIsPhone && vsIsPhone() ? 'favs' : 'home'); } catch (e) {} };
+    rail.appendChild(logo);
+    rail.appendChild(nav);
+
+    if (hist) top.appendChild(hist);
+    var title = mk('h1', 'dsh-title');
+    top.appendChild(title);
+    var info = mk('span', 'dsh-info', 'i');
+    info.hidden = true;
+    top.appendChild(info);
+    top.appendChild(mk('div', 'dsh-sp'));
+    var mac = /Mac|iP(hone|ad)/.test(navigator.platform || '');
+    var search = mk('form', 'dsh-search',
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>' +
+      '<input type="search" name="q" placeholder="Search a team or event" aria-label="Search a team or event" autocomplete="off" spellcheck="false" enterkeyhint="search">' +
+      '<kbd>' + (mac ? '\u2318K' : 'Ctrl K') + '</kbd>');
+    search.setAttribute('role', 'search');
+    var sIn = search.querySelector('input');
+    // A team number (66449A, several with commas, or a VEX U one like UCF1)
+    // goes to Scout; anything else (an event code, a name) to Tournament.
+    search.onsubmit = function (e) {
+      e.preventDefault();
+      var v = sIn.value.trim();
+      if (!v) return;
+      var parts = v.split(/[\s,]+/).filter(Boolean);
+      var teamish = parts.length && parts.every(function (p) { return /^(\d{1,5}[A-Za-z]{0,2}|[A-Za-z]{2,5}\d{1,2})$/.test(p); });
+      try {
+        if (teamish) {
+          switchTab('scout');
+          var ti = d.getElementById('detailTeamInput');
+          if (ti) { ti.value = parts.join(', ').toUpperCase(); runDetailedScout(); }
+        } else {
+          switchTab('tournament');
+          var ei = d.getElementById('tournamentInput');
+          if (ei) { ei.value = v; findTournament(); }
+        }
+      } catch (err) {}
+      sIn.value = '';
+      sIn.blur();
+    };
+    d.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); sIn.focus(); sIn.select(); }
+    });
+    top.appendChild(search);
+    var sb = d.getElementById('statusBadge'), mt = d.getElementById('myTeamLink');
+    if (sb) top.appendChild(sb);
+    if (mt) top.appendChild(mt);
+
+    col.appendChild(top);
+    col.appendChild(view);
+    shell.appendChild(rail);
+    shell.appendChild(col);
+    main.parentNode.insertBefore(shell, main);
+    view.appendChild(main);
+    if (foot) view.appendChild(foot);
+
+    // The chart fills the screenshot uses: hatched lavender, and a fade.
+    var defs = mk('div', null,
+      '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>' +
+      '<pattern id="dshHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+      '<rect width="6" height="6" fill="#8f84e0" fill-opacity=".28"/><rect width="2.4" height="6" fill="#a89df0"/></pattern>' +
+      '<linearGradient id="dshFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f84e0" stop-opacity=".5"/>' +
+      '<stop offset="1" stop-color="#8f84e0" stop-opacity="0"/></linearGradient></defs></svg>');
+    d.body.appendChild(defs.firstChild);
+
+    // The page's name in the top bar, with its "i" if the panel has one.
+    var setTitle = function () {
+      var a = nav.querySelector('.tab-btn.active');
+      var name = a ? (a.getAttribute('data-label') || '') : '';
+      if (title.textContent !== name) title.textContent = name;
+      var panel = d.querySelector('.tab-panel.active');
+      var si = panel && panel.querySelector('.section-label .section-info');
+      info.hidden = !si;
+      info.title = si ? (si.getAttribute('title') || '') : '';
+    };
+    setTitle();
+    new MutationObserver(setTitle).observe(nav, { subtree: true, attributes: true, attributeFilter: ['class'] });
+
+    // On a wide screen the window scrolls inside itself, so the page's own
+    // "back to the top" goes to the window, not to the page around it.
+    var wide = window.matchMedia ? window.matchMedia('(min-width: 721px)') : { matches: false };
+    var winScroll = window.scrollTo;
+    window.scrollTo = function (a, b) {
+      if (!wide.matches) return winScroll.apply(window, arguments);
+      try { if (a && typeof a === 'object') view.scrollTo(a); else view.scrollTo(+a || 0, +b || 0); } catch (e) {}
+    };
+
+    // ── Scout: the screenshot's two charts, from the team's own numbers ──
+    // "Points per match" (its area chart: our alliance's score as the
+    // filled curve, the opponents' as the dotted line) beside three stat
+    // cards, and "Team profile" as its hatched bar chart beside three more.
+    var NS = 'http://www.w3.org/2000/svg';
+    var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var day = function (t) { if (!t) return ''; var x = new Date(t); return MON[x.getMonth()] + ' ' + x.getDate(); };
+    var nice = function (v) { var steps = [20, 25, 50, 100, 200, 250, 500]; for (var i = 0; i < steps.length; i++) if (v <= steps[i] * 4) return steps[i]; return Math.ceil(v / 4 / 100) * 100; };
+    var seriesOf = function (dd, f) {
+      var out = [];
+      (dd.matches || []).forEach(function (m) {
+        if (f && f !== 'all' && String(m.event && m.event.id) !== String(f)) return;
+        var al = m.alliances; if (!al) return;
+        var r, b;
+        if (Array.isArray(al)) {
+          r = al.find(function (a) { return (a.color || '').toLowerCase() === 'red'; }) || al[0];
+          b = al.find(function (a) { return (a.color || '').toLowerCase() === 'blue'; }) || al[1];
+        } else { r = al.red || al.Red; b = al.blue || al.Blue; }
+        if (!r || !b) return;
+        var has = function (a) { return (a.teams || []).some(function (x) { return String(x && x.team ? x.team.id : (x && x.id != null ? x.id : x)) === String(dd.teamId); }); };
+        var inR = has(r), inB = has(b);
+        if (!inR && !inB) return;
+        if (window.sim_matchPlayed ? !sim_matchPlayed(r, b, m) : (r.score == null || b.score == null)) return;
+        var mine = inR ? r : b, them = inR ? b : r;
+        var t = Date.parse(m.started || m.scheduled || '') || 0;
+        out.push({ name: m.name || 'Match', ev: (m.event && m.event.name) || '', evId: m.event && m.event.id, s: +mine.score || 0, o: +them.score || 0, t: t, id: m.id || 0, round: m.round || 0 });
+      });
+      out.sort(function (a, b) { return (a.t - b.t) || (a.id - b.id); });
+      return out;
+    };
+    var smooth = function (pts, lo, hi) {
+      if (!pts.length) return '';
+      var dpath = 'M' + pts[0][0].toFixed(1) + ',' + pts[0][1].toFixed(1);
+      for (var i = 0; i < pts.length - 1; i++) {
+        var p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+        var c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = Math.min(hi, Math.max(lo, p1[1] + (p2[1] - p0[1]) / 6));
+        var c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = Math.min(hi, Math.max(lo, p2[1] - (p3[1] - p1[1]) / 6));
+        dpath += 'C' + c1x.toFixed(1) + ',' + c1y.toFixed(1) + ' ' + c2x.toFixed(1) + ',' + c2y.toFixed(1) + ' ' + p2[0].toFixed(1) + ',' + p2[1].toFixed(1);
+      }
+      return dpath;
+    };
+    var drawPoints = function (host) {
+      var S = host._series || [], W = Math.max(280, host.clientWidth - 44), H = 236;
+      var box = host.querySelector('.dsh-plot');
+      if (!box) return;
+      if (S.length < 2) { box.innerHTML = '<div class="dsh-empty">' + (S.length ? 'One match so far: ' + S[0].s + ' to ' + S[0].o + '.' : 'No matches played yet.') + ' The chart needs two.</div>'; return; }
+      var L = 34, R = 8, T = 10, B = 26, iw = W - L - R, ih = H - T - B;
+      var top = nice(Math.max.apply(null, S.map(function (x) { return Math.max(x.s, x.o); })) || 1);
+      var max = top * 4;
+      var X = function (i) { return L + (S.length === 1 ? iw / 2 : i * iw / (S.length - 1)); };
+      var Y = function (v) { return T + ih - Math.min(1, v / max) * ih; };
+      var g = '';
+      for (var k = 0; k <= 4; k++) {
+        var yy = Y(top * k);
+        g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" class="dsh-gl"/>' +
+             '<text x="' + (L - 10) + '" y="' + (yy + 3.5).toFixed(1) + '" text-anchor="end" class="dsh-tick">' + (top * k) + '</text>';
+      }
+      // A date under the first match of each event, if there is room for it.
+      var lastX = -1e9;
+      S.forEach(function (x, i) {
+        if (i && S[i - 1].evId === x.evId) return;
+        var xx = X(i);
+        if (i) g += '<line x1="' + xx.toFixed(1) + '" x2="' + xx.toFixed(1) + '" y1="' + T + '" y2="' + (T + ih) + '" class="dsh-sep"/>';
+        if (xx - lastX < 64) return;
+        lastX = xx;
+        g += '<text x="' + Math.max(L, Math.min(W - R - 20, xx)).toFixed(1) + '" y="' + (H - 6) + '" class="dsh-tick">' + esc(day(x.t)) + '</text>';
+      });
+      var own = S.map(function (x, i) { return [X(i), Y(x.s)]; }), opp = S.map(function (x, i) { return [X(i), Y(x.o)]; });
+      var line = smooth(own, T, T + ih);
+      var area = line + 'L' + own[own.length - 1][0].toFixed(1) + ',' + (T + ih) + 'L' + own[0][0].toFixed(1) + ',' + (T + ih) + 'Z';
+      box.innerHTML = '<svg class="dsh-svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Points per match: this team\'s alliance and its opponents, ' + S.length + ' matches">' +
+        g + '<path d="' + area + '" fill="url(#dshFade)"/>' +
+        '<path d="' + smooth(opp, T, T + ih) + '" class="dsh-opp"/>' +
+        '<path d="' + line + '" class="dsh-own"/>' +
+        '<line class="dsh-cross" y1="' + T + '" y2="' + (T + ih) + '" x1="-9" x2="-9"/>' +
+        '<circle class="dsh-dot" r="4.5" cx="-9" cy="-9"/><circle class="dsh-dot dsh-dot-o" r="4.5" cx="-9" cy="-9"/></svg>' +
+        '<div class="dsh-tip" hidden></div>';
+      var svg = box.querySelector('svg'), tip = box.querySelector('.dsh-tip'), cross = svg.querySelector('.dsh-cross'),
+          dots = svg.querySelectorAll('.dsh-dot');
+      var show = function (ev) {
+        var r = svg.getBoundingClientRect(), mx = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
+        var i = Math.max(0, Math.min(S.length - 1, Math.round((mx - L) / (iw / (S.length - 1)))));
+        var x = S[i], xx = X(i);
+        cross.setAttribute('x1', xx); cross.setAttribute('x2', xx);
+        dots[0].setAttribute('cx', xx); dots[0].setAttribute('cy', Y(x.s));
+        dots[1].setAttribute('cx', xx); dots[1].setAttribute('cy', Y(x.o));
+        var diff = x.s - x.o;
+        tip.innerHTML = '<div class="dsh-tip-h">' + esc(x.name) + '</div>' +
+          '<div class="dsh-tip-r"><i class="dsh-k-own"></i><span>' + esc(day(x.t) || x.ev) + '</span></div>' +
+          '<div class="dsh-tip-v">' + x.s + ' <span>points</span></div>' +
+          '<div class="dsh-tip-d ' + (diff > 0 ? 'up' : diff < 0 ? 'down' : '') + '">' + (diff > 0 ? 'Won by ' + diff : diff < 0 ? 'Lost by ' + (-diff) : 'Tied') + '</div>' +
+          '<div class="dsh-tip-r"><i class="dsh-k-opp"></i><span>Opponents</span></div>' +
+          '<div class="dsh-tip-v">' + x.o + ' <span>points</span></div>' +
+          (x.ev ? '<div class="dsh-tip-e">' + esc(x.ev) + '</div>' : '');
+        tip.hidden = false;
+        svg.classList.add('on');
+        var tw = tip.offsetWidth, left = xx + 14;
+        if (left + tw > W) left = xx - 14 - tw;
+        tip.style.left = Math.max(0, left) + 'px';
+        tip.style.top = Math.max(0, Math.min(Y(Math.max(x.s, x.o)) - 10, H - tip.offsetHeight)) + 'px';
+      };
+      var hide = function () { tip.hidden = true; svg.classList.remove('on'); };
+      svg.addEventListener('mousemove', show);
+      svg.addEventListener('touchstart', show, { passive: true });
+      svg.addEventListener('touchmove', show, { passive: true });
+      svg.addEventListener('mouseleave', hide);
+    };
+    var drawProfile = function (host) {
+      var A = host._axes || [], W = Math.max(280, host.clientWidth - 44), H = 250;
+      var box = host.querySelector('.dsh-plot');
+      if (!box || !A.length) return;
+      var L = 38, R = 6, T = 30, B = (W - 44) / A.length < 90 ? 40 : 28, iw = W - L - R, ih = H - T - B, cw = iw / A.length;
+      var bw = Math.max(18, Math.min(74, cw * 0.56));
+      var g = '';
+      [0, 25, 50, 75, 100].forEach(function (v) {
+        var yy = T + ih - v / 100 * ih;
+        g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" class="dsh-gl"/>' +
+             '<text x="' + (L - 10) + '" y="' + (yy + 3.5).toFixed(1) + '" text-anchor="end" class="dsh-tick">' + v + '%</text>';
+      });
+      A.forEach(function (a, i) {
+        var cx = L + cw * i + cw / 2, x0 = cx - bw / 2, v = a.value, has = v !== null && v !== undefined && !isNaN(v);
+        var hv = has ? Math.max(0, Math.min(100, v)) / 100 * ih : 0, y0 = T + ih - hv;
+        g += '<rect x="' + x0.toFixed(1) + '" y="' + T + '" width="' + bw.toFixed(1) + '" height="' + ih + '" rx="3" class="dsh-track"/>';
+        if (has && hv > 0) g += '<rect x="' + x0.toFixed(1) + '" y="' + y0.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hv.toFixed(1) + '" rx="3" fill="url(#dshHatch)"/>' +
+          '<line x1="' + x0.toFixed(1) + '" x2="' + (x0 + bw).toFixed(1) + '" y1="' + y0.toFixed(1) + '" y2="' + y0.toFixed(1) + '" class="dsh-cap"/>';
+        var lab = has ? Math.round(v) + '%' : 'no data', lw = Math.max(36, lab.length * 6.6 + 14), ly = Math.max(2, Math.min(T + ih - 22, y0 - 12));
+        g += '<g class="dsh-chip' + (has ? '' : ' none') + '"><rect x="' + (cx - lw / 2).toFixed(1) + '" y="' + (ly - 10).toFixed(1) + '" width="' + lw.toFixed(1) + '" height="20" rx="5"/>' +
+             '<text x="' + cx.toFixed(1) + '" y="' + (ly + 4).toFixed(1) + '" text-anchor="middle">' + esc(lab) + '</text></g>' +
+             (cw < 90 && /\s/.test(a.label)
+               ? '<text x="' + cx.toFixed(1) + '" y="' + (H - 20) + '" text-anchor="middle" class="dsh-tick dsh-xl">' + esc(a.label.split(/\s+/)[0]) + '<tspan x="' + cx.toFixed(1) + '" dy="12">' + esc(a.label.split(/\s+/).slice(1).join(' ')) + '</tspan></text>'
+               : '<text x="' + cx.toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" class="dsh-tick dsh-xl">' + esc(a.label) + '</text>');
+      });
+      box.innerHTML = '<svg class="dsh-svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Team profile: ' +
+        esc(A.map(function (a) { return a.label + ' ' + (a.value == null ? 'no data' : Math.round(a.value) + '%'); }).join(', ')) + '">' + g + '</svg>';
+    };
+    var ro = window.ResizeObserver ? new ResizeObserver(function (es) {
+      es.forEach(function (e) { var h = e.target; if (h._w === h.clientWidth) return; h._w = h.clientWidth; (h._draw || function () {})(h); });
+    }) : null;
+    var panel = function (cls, titleHtml, legendHtml, draw) {
+      var p = mk('div', 'dsh-panel ' + cls, '<div class="dsh-panel-h"><div class="dsh-panel-t">' + titleHtml + '</div><div class="dsh-legend">' + legendHtml + '</div></div><div class="dsh-plot"></div>');
+      p._draw = draw;
+      return p;
+    };
+    var scoutCharts = function (dd, f) {
+      var grid = d.querySelector('#detailResults .detail-grid');
+      if (!grid || !dd) return;
+      var radar = grid.querySelector('.radar-svg'), axes = [];
+      try { axes = JSON.parse(radar.getAttribute('data-axes') || '[]'); } catch (e) {}
+      var S = seriesOf(dd, f);
+      var won = S.filter(function (x) { return x.s > x.o; }).length;
+      var pts = panel('dsh-points', 'Points per match <span class="dsh-panel-s">' + S.length + ' played' + (S.length ? ' \u00b7 ' + won + ' won' : '') + '</span>',
+        '<span><i class="dsh-k-own"></i>' + esc(((dd.team && dd.team.number) || 'This team') + '\u2019s alliance') + '</span><span><i class="dsh-k-opp"></i>Opponents</span>', drawPoints);
+      pts._series = S;
+      var prof = panel('dsh-prof', 'Team profile <span class="dsh-panel-s">' + axes.length + ' measures, 0 to 100</span>',
+        '<span><i class="dsh-k-hatch"></i>This season</span>', drawProfile);
+      prof._axes = axes;
+      grid.classList.add('dsh-grid');
+      grid.insertBefore(pts, grid.firstChild);
+      grid.appendChild(prof);
+      [pts, prof].forEach(function (h) { h._w = h.clientWidth; h._draw(h); if (ro) ro.observe(h); });
+    };
+    if (typeof window.renderDetailedTeam === 'function') {
+      var renderTeam = window.renderDetailedTeam;
+      window.renderDetailedTeam = function (dd, f) {
+        var r = renderTeam.apply(this, arguments);
+        try { scoutCharts(dd, f); } catch (e) { try { console.error('dash charts:', e); } catch (_) {} }
+        return r;
+      };
+    }
+
+    caseAll(d.body);
+    decorate(d.body);
+    var pending = [], queued = false;
+    var flush = function () {
+      queued = false;
+      var list = pending; pending = [];
+      for (var i = 0; i < list.length; i++) { caseAll(list[i]); decorate(list[i].nodeType === 1 ? list[i] : (list[i].parentNode || d)); }
+    };
+    new MutationObserver(function (muts) {
+      for (var i = 0; i < muts.length; i++) {
+        var m = muts[i];
+        if (m.type === 'characterData') pending.push(m.target);
+        else for (var j = 0; j < m.addedNodes.length; j++) pending.push(m.addedNodes[j]);
+      }
+      if (!queued && pending.length) { queued = true; (window.requestAnimationFrame || setTimeout)(flush); }
+    }).observe(d.body, { childList: true, subtree: true, characterData: true });
+
+    root.className += ' dsh-on';
+  };
+
+  addEventListener('DOMContentLoaded', function () {
+    try {
+      var el = document.getElementById('uiChip');
+      if (el) {
+        el.innerHTML = 'Trying the <b>' + ui + '</b> look \u00b7 <a href="?ui=off">back to normal</a>';
+        el.hidden = false;
+        if (innerWidth < 721) setTimeout(function () { el.hidden = true; }, 6000);   // out of the way on a phone
+      }
+      if (LOOKS[ui]) LOOKS[ui]();
+    } catch (e) {
+      try { console.error('look ' + ui + ':', e); } catch (_) {}
+    } finally {
+      root.className += ' ui-ready';
+    }
+  });
 })();
 </script>
 <!-- Warm the font connection early: saves a DNS+TLS round trip on slow links -->
@@ -2887,51 +3272,319 @@
   @media (min-width: 2400px) { body { zoom: 1.12; } }
   @media (min-width: 3200px) { body { zoom: 1.4; } }
 
-  /* ══ ?ui=dash (v215): a calm analytics-dashboard look ══════════════════
-     Asked: "make the website like how i add ?debug to like ?ui… and we try
-     out new uis". Slate, one lavender accent, Inter, rounded cards, and the
-     tabs as a sidebar on wide screens. Only colours, type and layout change. */
+  /* ══ ?ui=dash (v216): the owner's dashboard screenshot, copied ═════════
+     Asked first for colours; then: "you're keeping too much of the original
+     design … point of the different ui is so you can go all out copying it".
+     So: the page sits in a window (a rail of icons, a top bar with the page's
+     name, search and your team), panels with hairline borders, stat cards
+     with a coloured chip, hatched lavender charts, Inter in sentence case.
+     The frame is built by LOOKS.dash in the first script; every rule that
+     needs it is under html.dsh-on, so if that ever fails the page still
+     shows. Everything is under html.ui-dash: the usual look is untouched. */
+  html.ui-dash { background: #08090c; }
+  html.ui-dash:not(.ui-ready) body { visibility: hidden; }
   html.ui-dash body {
-    --accent: #8b7fe0; --accent-bright: #a99cf0; --accent-dim: #4a4380;
-    --accent-glow: rgba(139,127,224,0.30);
-    --bg: #0d0f14; --card: #14171e; --card2: #1a1d26; --border: #262a35;
-    --text: #eceef3; --text-dim: #a3a9b6; --text-muted: #6f7583;
+    --accent: #8f84e0; --accent-bright: #a99ef0; --accent-dim: #3f396c;
+    --accent-glow: rgba(143,132,224,0.28);
+    --bg: #0e0f13; --card: #121318; --card2: #17181e; --border: #22242c;
+    --text: #ededf2; --text-dim: #9fa2ad; --text-muted: #6c6f7b;
     --grad1: transparent; --grad2: transparent;
     --display: 'Inter', system-ui, sans-serif; --body: 'Inter', system-ui, sans-serif; --mono: 'Inter', system-ui, sans-serif;
-    --r-sm: 8px; --r-md: 12px; --r-lg: 16px;
-    font-size: 15px; font-variant-numeric: tabular-nums;
+    --r-sm: 8px; --r-md: 10px; --r-lg: 14px;
+    --dsh-line: #1b1c22; --dsh-up: #2fd08a; --dsh-down: #f28b82;
+    background: #08090c; color: var(--text);
+    font-family: 'Inter', system-ui, sans-serif; font-size: 14px; font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
   }
-  html.ui-dash body * { letter-spacing: 0 !important; }
-  html.ui-dash body::before { display: none; }
-  html.ui-dash .input-label, html.ui-dash .detail-block-label { text-transform: lowercase; }
-  html.ui-dash .input-label::first-letter, html.ui-dash .detail-block-label::first-letter { text-transform: uppercase; }
-  html.ui-dash .btn { letter-spacing: 0.3px; border-radius: 10px; font-weight: 600; }
-  html.ui-dash .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  @media (hover: hover) { html.ui-dash .btn-primary:hover { background: var(--accent-bright); } }
-  html.ui-dash input, html.ui-dash select, html.ui-dash .input-wrap > * { border-radius: 10px; }
-  html.ui-dash [class*="card"], html.ui-dash .rw-block, html.ui-dash .detail-block, html.ui-dash .error-box { border-radius: 14px; }
-  html.ui-dash header { border-bottom: 1px solid var(--border); background: var(--bg); }
-  html.ui-dash .logo-title { letter-spacing: 0.5px; }
-  html.ui-dash .logo-sub { letter-spacing: 0.5px; text-transform: none; }
-  html.ui-dash .tab-indicator { background: var(--accent-bright); }
-  @media (min-width: 1000px) {
-    html.ui-dash body { padding-left: 232px; }
-    html.ui-dash .tabs-nav {
-      position: fixed; top: 0; left: 0; bottom: 0; width: 232px; z-index: 20;
-      flex-direction: column; gap: 4px; padding: 92px 14px 20px; margin: 0;
-      background: #101218; border-bottom: 0; border-right: 1px solid var(--border);
+  html.ui-dash body *:not(code):not(pre):not(kbd) { font-family: 'Inter', system-ui, sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; }
+  html.ui-dash body::before, html.ui-dash body::after { display: none; }
+  html.ui-dash ::selection { background: rgba(143,132,224,0.35); }
+
+  /* ── The window ───────────────────────────────────────────────────── */
+  html.dsh-on header { display: none !important; }
+  html.dsh-on .dsh-lights i { display: block; width: 9px; height: 9px; border-radius: 50%; background: #ff5f57; }
+  html.dsh-on .dsh-lights i:nth-child(2) { background: #febc2e; }
+  html.dsh-on .dsh-lights i:nth-child(3) { background: #28c840; }
+  html.dsh-on .dsh-title { margin: 0; font-size: 17px; font-weight: 500; color: #f1f1f5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html.dsh-on .dsh-info { flex: none; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; border: 1px solid #3a3c46; color: #8b8e9a; font-size: 10px; font-weight: 600; cursor: help; }
+  html.dsh-on .dsh-info[hidden] { display: none; }
+  html.dsh-on .dsh-sp { flex: 1; }
+  html.dsh-on .dsh-top .nav-history { margin: 0; min-height: 0; gap: 2px; }
+  html.dsh-on .dsh-top .nav-arrow { width: 28px; height: 28px; padding: 0; border-radius: 8px; font-size: 15px; display: grid; place-items: center; color: #5d606b; }
+  html.dsh-on .dsh-top .nav-arrow:not(:disabled) { color: #c9cbd4; }
+  @media (hover: hover) { html.dsh-on .dsh-top .nav-arrow:not(:disabled):hover { background: #1a1b21; color: #fff; } }
+  html.dsh-on .dsh-search { display: flex; align-items: center; gap: 9px; width: 300px; height: 36px; padding: 0 7px 0 12px; background: #121318; border: 1px solid #23252d; border-radius: 10px; color: #6c6f7b; transition: border-color .15s; }
+  html.dsh-on .dsh-search:focus-within { border-color: #8f84e0; box-shadow: 0 0 0 3px rgba(143,132,224,0.16); }
+  html.dsh-on .dsh-search svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  html.dsh-on .dsh-search input { flex: 1; min-width: 0; height: 100%; padding: 0; margin: 0; background: none; border: 0; outline: 0; box-shadow: none; color: #ececf1; font-size: 13px; appearance: none; -webkit-appearance: none; }
+  html.dsh-on .dsh-search input::placeholder { color: #6c6f7b; }
+  html.dsh-on .dsh-search input::-webkit-search-cancel-button { display: none; }
+  html.dsh-on .dsh-search kbd { flex: none; font: 500 11px/1 'Inter', system-ui, sans-serif; color: #7b7e8a; border: 1px solid #2a2c35; border-radius: 6px; padding: 4px 6px; background: #16171d; }
+  html.dsh-on .dsh-top .status-badge { display: flex; align-items: center; gap: 7px; border: 0; padding: 0 4px; background: none; font-size: 12px; color: #7b7e8a; }
+  html.dsh-on .dsh-top .status-badge .sb-live { color: #7b7e8a; }
+  html.dsh-on .dsh-top .my-team-link:not([hidden]) { display: flex; align-items: center; gap: 10px; padding: 3px 4px 3px 3px; margin: 0; background: none; border: 0; border-radius: 999px; color: #ececf1; font-size: 13px; font-weight: 500; cursor: pointer; }
+  html.dsh-on .dsh-top .my-team-link::before { content: ''; flex: none; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 30% 25%, #c4bbff 0, #8f84e0 45%, #4a3f9a 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14); }
+  html.dsh-on .dsh-top .my-team-link span { display: none; }
+  html.dsh-on .dsh-top .my-team-link b { font-weight: 500; color: #ececf1; }
+  @media (hover: hover) { html.dsh-on .dsh-top .my-team-link:hover b { color: #fff; } }
+  html.dsh-on .dsh-dup { display: none !important; }
+  html.dsh-on .search-section { padding-top: 4px; }
+  html.dsh-on .site-foot { position: static; margin: 26px auto 18px; font-size: 12px; color: #5d606b; }
+  html.dsh-on .site-foot a { color: #7b7e8a; }
+
+  /* A screen wider than a phone: the window, with its rail of icons. */
+  @media (min-width: 721px) {
+    html.dsh-on body { overflow: hidden; height: 100vh; padding: 0 !important; margin: 0; }
+    html.dsh-on .dsh {
+      position: fixed; inset: 16px; z-index: 1;
+      display: grid; grid-template-columns: 68px minmax(0, 1fr);
+      background: #0e0f13; border: 1px solid #1f2128; border-radius: 18px; overflow: hidden;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.035);
     }
-    html.ui-dash .tabs-nav .tab-btn {
-      display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
-      padding: 10px 14px; border-radius: 10px; font-size: 14px; font-weight: 500; color: var(--text-dim);
+    html.dsh-on .dsh-rail { display: flex; flex-direction: column; align-items: center; padding: 16px 0 14px; border-right: 1px solid var(--dsh-line); min-height: 0; }
+    html.dsh-on .dsh-lights { display: flex; gap: 6px; margin-bottom: 18px; }
+    html.dsh-on .dsh-logo { flex: none; width: 38px; height: 38px; margin-bottom: 26px; border-radius: 11px; display: grid; place-items: center; cursor: pointer; background: linear-gradient(180deg, #1d1e25, #15161b); border: 1px solid #2a2c35; color: #f1f1f5; box-shadow: 0 6px 14px rgba(0,0,0,0.35); }
+    html.dsh-on .dsh-logo svg { width: 18px; height: 18px; fill: currentColor; }
+    html.dsh-on .dsh-rail .tabs-nav { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; background: none; position: static; overflow: visible; }
+    html.dsh-on .dsh-rail .tab-btn { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 11px; font-size: 0; display: grid; place-items: center; color: #696c78; background: none; position: relative; }
+    html.dsh-on .dsh-rail .tab-btn.tab-phone-only { display: none; }
+    html.dsh-on .dsh-rail .tab-btn .tab-ico { display: block; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    html.dsh-on .dsh-rail .tab-btn.active { background: #1c1d24; color: #f3f3f7; box-shadow: inset 0 0 0 1px #2a2c35; }
+    html.dsh-on .dsh-rail .tab-btn.dsh-rail-foot { margin-top: auto; }   /* Info and Settings at the foot, as in the screenshot */
+    html.dsh-on .dsh-rail .tab-btn::after {
+      content: attr(data-label); position: absolute; left: calc(100% + 12px); top: 50%; transform: translateY(-50%);
+      padding: 6px 10px; border-radius: 8px; background: #1b1c22; border: 1px solid #2c2e37; color: #e9e9ee;
+      font-size: 12px; font-weight: 500; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 30;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
     }
-    html.ui-dash .tabs-nav .tab-btn .tab-ico { display: block; order: -1; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-    @media (hover: hover) { html.ui-dash .tabs-nav .tab-btn:hover { background: var(--card); color: var(--text); } }
-    html.ui-dash .tabs-nav .tab-btn.active { background: rgba(139,127,224,0.14); color: var(--text); }
-    html.ui-dash .tabs-nav .tab-btn.active .tab-ico { color: var(--accent-bright); }
-    html.ui-dash .tab-indicator { display: none; }
-    html.ui-dash header { position: relative; z-index: 21; }
+    @media (hover: hover) { html.dsh-on .dsh-rail .tab-btn:hover { color: #e3e3ea; background: #16171c; } }
+    @media (hover: hover) { html.dsh-on .dsh-rail .tab-btn:hover::after { opacity: 1; } }
+    html.dsh-on .tab-indicator { display: none; }
+    html.dsh-on .dsh-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    html.dsh-on .dsh-top { flex: none; display: flex; align-items: center; gap: 12px; height: 62px; padding: 0 20px 0 14px; border-bottom: 1px solid var(--dsh-line); }
+    html.dsh-on .dsh-view { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #2a2c35 transparent; }
+    html.dsh-on .dsh-view::-webkit-scrollbar { width: 10px; height: 10px; }
+    html.dsh-on .dsh-view::-webkit-scrollbar-thumb { background: #24262e; border-radius: 10px; border: 3px solid #0e0f13; }
+    html.dsh-on .dsh-view > .container { max-width: 1500px; margin: 0 auto; padding: 22px 26px 8px; }
+    html.dsh-on .ui-chip { right: 30px; bottom: 28px; }
   }
+  @media (min-width: 721px) and (max-width: 1060px) {
+    html.dsh-on .dsh-search { width: 210px; }
+    html.dsh-on .dsh-search kbd, html.dsh-on .dsh-top .status-badge { display: none; }
+  }
+  /* A phone: no window; a bar on top and the icons along the bottom. */
+  @media (max-width: 720px) {
+    html.dsh-on .dsh, html.dsh-on .dsh-main, html.dsh-on .dsh-view { display: block; }
+    html.dsh-on .dsh-rail { display: contents; }
+    html.dsh-on .dsh-lights, html.dsh-on .dsh-logo, html.dsh-on .dsh-search, html.dsh-on .dsh-top .status-badge { display: none; }
+    html.dsh-on .dsh-top { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 12px 0 6px; background: rgba(14,15,19,0.9); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--dsh-line); }
+    html.dsh-on .dsh-title { font-size: 16px; }
+    html.dsh-on .dsh-view > .container { padding: 14px 14px 8px; }
+    html.dsh-on .tabs-nav { background: rgba(14,15,19,0.94); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid var(--dsh-line); }
+    html.dsh-on .tab-btn { color: #6c6f7b; border-top: 0 !important; }
+    html.dsh-on .tab-btn::after { content: attr(data-label-short); font-size: 10.5px; font-weight: 500; }
+    html.dsh-on .tab-btn.active { color: #f3f3f7; }
+    html.dsh-on .tab-btn .tab-ico { width: 40px; height: 28px; padding: 4px 10px; border-radius: 9px; }
+    html.dsh-on .tab-btn.active .tab-ico { background: rgba(143,132,224,0.2); color: #c9c2ff; }
+    html.dsh-on .ui-chip { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+  }
+
+  /* ── Type ─────────────────────────────────────────────────────────── */
+  html.ui-dash .section-label { font-size: 15px; font-weight: 500; color: #ededf2; margin: 6px 0 22px; gap: 8px; }
+  html.ui-dash .section-info { width: 17px; height: 17px; border-radius: 50%; border: 1px solid #3a3c46; color: #8b8e9a; font-size: 10px; }
+  html.ui-dash h2, html.ui-dash h3, html.ui-dash .set-h, html.ui-dash .vr-h { font-weight: 500; color: #ededf2; }
+  html.ui-dash .detail-block-label, html.ui-dash .stat-group-label, html.ui-dash .theme-section-label, html.ui-dash .tournament-list-label,
+  html.ui-dash .match-round-label, html.ui-dash .bracket-round-label, html.ui-dash .md-exp-label {
+    font-size: 14px; font-weight: 500; color: #ededf2; margin-bottom: 14px;
+  }
+  html.ui-dash .detail-block-label { margin-top: 0; }
+  html.ui-dash .stat-group-label { font-size: 12.5px; color: #8b8e9a; padding: 14px 20px 6px; }
+  html.ui-dash .rw-hint, html.ui-dash .sim-caveat, html.ui-dash .set-p, html.ui-dash .na, html.ui-dash .t-empty { color: #8b8e9a; }
+  html.ui-dash a { color: #b3aaf5; }
+
+  /* ── Controls ─────────────────────────────────────────────────────── */
+  html.ui-dash .controls-row { gap: 12px; margin-top: 26px; }
+  html.ui-dash .input-label { font-size: 12px; font-weight: 500; color: #8b8e9a; top: -22px; }
+  html.ui-dash input[type="text"], html.ui-dash input[type="password"], html.ui-dash input[type="number"], html.ui-dash select, html.ui-dash .cs-bar, html.ui-dash .ev-filter-bar {
+    background: #121318; border: 1px solid #23252d; border-radius: 10px; color: #ececf1; font-size: 14px; box-shadow: none;
+  }
+  html.ui-dash input[type="text"], html.ui-dash input[type="password"], html.ui-dash select { padding: 10px 14px; }
+  html.ui-dash input:focus, html.ui-dash select:focus, html.ui-dash .cs.open .cs-bar { border-color: #8f84e0; box-shadow: 0 0 0 3px rgba(143,132,224,0.16); }
+  html.ui-dash input::placeholder { color: #5f626d; }
+  html.ui-dash .select-wrap::after { color: #8b8e9a; }
+  html.ui-dash .cs-list, html.ui-dash .ev-filter-list, html.ui-dash .theme-dropdown { background: #16171d; border: 1px solid #2a2c35; border-radius: 12px; box-shadow: 0 18px 40px rgba(0,0,0,0.5); }
+  html.ui-dash .btn { font-size: 13px; font-weight: 500; padding: 10px 16px; border-radius: 10px; }
+  html.ui-dash .btn-primary { background: #8f84e0; border-color: #8f84e0; color: #fff; box-shadow: 0 6px 18px rgba(143,132,224,0.22), inset 0 1px 0 rgba(255,255,255,0.18); }
+  @media (hover: hover) { html.ui-dash .btn-primary:hover { background: #9d93ea; border-color: #9d93ea; color: #fff; } }
+  html.ui-dash .btn-secondary { background: #17181e; border-color: #26282f; color: #cfd0d8; }
+  @media (hover: hover) { html.ui-dash .btn-secondary:hover { background: #1d1e25; border-color: #30323b; color: #fff; } }
+  html.ui-dash .draft-btn, html.ui-dash .pk-size, html.ui-dash .multi-select-btn, html.ui-dash .btn-detail, html.ui-dash .rw-step-btn,
+  html.ui-dash .rw-watch, html.ui-dash .rw-nudge-btn, html.ui-dash .match-play, html.ui-dash .bracket-size-btn, html.ui-dash .fav-act, html.ui-dash .set-link {
+    border-radius: 9px; font-size: 12.5px; font-weight: 500;
+  }
+  html.ui-dash .draft-btn, html.ui-dash .pk-size, html.ui-dash .multi-select-btn, html.ui-dash .btn-detail, html.ui-dash .rw-step-btn,
+  html.ui-dash .rw-watch, html.ui-dash .rw-nudge-btn, html.ui-dash .match-play, html.ui-dash .bracket-size-btn, html.ui-dash .fav-act {
+    background: #17181e; border: 1px solid #26282f; color: #cfd0d8;
+  }
+
+  /* ── Panels: one surface, a hairline, round corners ──────────────── */
+  html.ui-dash .detail-block, html.ui-dash .detail-radar, html.ui-dash .rw-block, html.ui-dash .home-card, html.ui-dash .set-group,
+  html.ui-dash .tournament-summary, html.ui-dash .vt-block, html.ui-dash .cmp-wrap, html.ui-dash .vr-sec, html.ui-dash .pick-list,
+  html.ui-dash .tournament-list, html.ui-dash .bracket-wrapper, html.ui-dash .match-list, html.ui-dash .stat-group {
+    background: #111216; border: 1px solid #1d1f26; border-radius: 14px;
+  }
+  html.ui-dash .detail-block, html.ui-dash .detail-radar, html.ui-dash .rw-block, html.ui-dash .set-group, html.ui-dash .vt-block { padding: 20px 22px; margin-bottom: 14px; }
+  html.ui-dash .tournament-summary { padding: 16px 20px; margin-top: 18px; }
+  html.ui-dash .tournament-team-tag { background: #121318; border: 1px solid #1f2128; border-radius: 12px; padding: 12px 14px; }
+  @media (hover: hover) { html.ui-dash .tournament-team-tag:hover { background: #15161c; border-color: #2c2e38; } }
+  html.ui-dash .stat-group { margin-bottom: 12px; overflow: hidden; }
+  html.ui-dash .error-box { border-left: 0; border-radius: 12px; background: rgba(242,139,130,0.1); padding: 11px 14px; color: #f6a39c; }
+
+  /* The team at the top of Scout: a name, not a banner. */
+  html.ui-dash .detail-head { margin: 30px 0 18px; padding-left: 0; border-left: 0; }
+  html.ui-dash .detail-number { font-size: 30px; font-weight: 600; color: #f3f3f7; line-height: 1.1; display: flex; align-items: center; gap: 10px; }
+  html.ui-dash .detail-name { font-size: 14px; font-weight: 400; color: #8b8e9a; margin-top: 4px; }
+  html.ui-dash .detail-meta { background: none; border: 1px solid #1d1f26; border-radius: 12px; padding: 12px 16px; gap: 8px 26px; }
+  html.ui-dash .detail-meta em { font-style: normal; color: #6c6f7b; font-size: 12.5px; }
+  html.ui-dash .detail-meta strong { font-weight: 500; color: #e4e4ea; font-size: 13px; }
+  html.ui-dash .detail-meta strong.st-active { color: #4fe0a0; }
+  html.ui-dash .detail-meta strong.st-inactive { color: #f6a39c; }
+  html.ui-dash .detail-pill, html.ui-dash .md-tag, html.ui-dash .tt-grade, html.ui-dash .rw-auto-tag, html.ui-dash .bracket-bye-tag, html.ui-dash .pk-you {
+    border-radius: 6px; background: #1c1d24; color: #c9cad3; border: 0; font-size: 11.5px; font-weight: 500; padding: 3px 8px;
+  }
+  html.ui-dash .ev-filter-label { font-size: 12.5px; color: #8b8e9a; }
+
+  /* Stat cards, as in the screenshot: an icon and a name, a big number,
+     and a chip. */
+  html.ui-dash .detail-grid { gap: 14px; grid-template-columns: minmax(0, 1fr) 360px; }
+  html.ui-dash .detail-overview { background: none; gap: 12px; }
+  html.ui-dash .ov-cell, html.ui-dash .md-stat {
+    display: grid; grid-template-columns: minmax(0, auto) 1fr; align-items: end; gap: 0 12px;
+    background: #121318; border: 1px solid #1f2128; border-radius: 12px; padding: 16px 18px 17px;
+  }
+  @media (hover: hover) { html.ui-dash .ov-cell:hover, html.ui-dash .md-stat:hover { background: #14151b; border-color: #272932; } }
+  html.ui-dash .ov-label, html.ui-dash .md-stat-label { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: #a4a7b2; margin-bottom: 16px; }
+  html.ui-dash .ov-label::after, html.ui-dash .md-stat-label::after { content: 'i'; margin-left: auto; display: grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; border: 1px solid #34363f; color: #6c6f7b; font-size: 9px; font-weight: 600; }
+  html.ui-dash .dsh-ico { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  html.ui-dash .ov-big, html.ui-dash .md-stat-value { font-size: 27px; font-weight: 500; color: #f3f3f7 !important; line-height: 1; margin: 0; }
+  html.ui-dash .ov-sub, html.ui-dash .md-stat-sub {
+    justify-self: end; margin: 0; padding: 4px 8px; border-radius: 6px; background: #1d1e26; color: #b9bbc6;
+    font-size: 11.5px; font-weight: 600; line-height: 1.2; text-align: right;
+  }
+  html.ui-dash .ov-sub.dsh-up { background: var(--dsh-up); color: #062b19; }
+  html.ui-dash .ov-sub.dsh-down { background: var(--dsh-down); color: #3a0c08; }
+  html.ui-dash .ov-sub.dsh-up::before { content: '\2197\00a0'; }
+  html.ui-dash .ov-sub.dsh-down::before { content: '\2198\00a0'; }
+
+  /* Charts: the radar and every bar in hatched lavender. */
+  html.ui-dash .detail-radar { padding: 18px 20px; }
+  html.ui-dash .radar-svg polygon[fill-opacity] { fill: url(#dshHatch) !important; fill-opacity: 0.9 !important; stroke: #b2a8f6 !important; stroke-width: 1.5 !important; }
+  html.ui-dash .radar-svg polygon:not([fill-opacity]), html.ui-dash .radar-svg line { stroke: #262830 !important; opacity: 1; }
+  html.ui-dash .radar-svg circle { fill: #f3f3f7 !important; stroke: #8f84e0; stroke-width: 2; }
+  html.ui-dash .radar-svg text { fill: #8b8e9a !important; }
+  html.ui-dash .radar-missing { color: #6c6f7b; font-size: 12px; }
+  html.ui-dash .stat-row { padding: 9px 20px; border-top: 1px solid #16171c; }
+  html.ui-dash .stat-group-label + .stat-row { border-top: 0; }
+  @media (hover: hover) { html.ui-dash .stat-row:hover { background: #14151a; } }
+  html.ui-dash .stat-name { font-size: 13px; font-weight: 400; color: #a4a7b2; }
+  html.ui-dash .stat-value { font-size: 14px; font-weight: 500; color: #f0f0f4; }
+  html.ui-dash .stat-value.highlight { color: #c9c2ff; }
+  html.ui-dash .stat-bar-wrap { height: 10px; max-width: 120px; border-radius: 3px; background: #191a20; overflow: hidden; }
+  html.ui-dash .stat-bar { border-radius: 3px; background: repeating-linear-gradient(135deg, #a99ef0 0 2px, rgba(143,132,224,0.38) 2px 5.5px); box-shadow: inset 0 0 0 1px rgba(169,158,240,0.35); }
+  html.ui-dash svg [fill="var(--accent)"], html.ui-dash svg [style*="fill:var(--accent)"] { fill: url(#dshHatch); }
+
+  /* Pros and cons, as two columns with a coloured chip each. */
+  html.ui-dash .sim-ov-col-label { display: inline-block; padding: 3px 9px; border-radius: 6px; font-size: 12px; font-weight: 600; margin-bottom: 10px; }
+  html.ui-dash .sim-ov-col.str .sim-ov-col-label { background: rgba(47,208,138,0.16); color: #4fe0a0; }
+  html.ui-dash .sim-ov-col.weak .sim-ov-col-label { background: rgba(242,139,130,0.16); color: #f6a39c; }
+  html.ui-dash .sim-ov-bullets li { color: #d4d5dc; }
+  html.ui-dash .sim-ov-bullets li b { font-weight: 500; }
+
+  /* Tables: quiet headers, hairline rows. */
+  html.ui-dash table { border-collapse: separate; border-spacing: 0; }
+  html.ui-dash th { font-size: 12px; font-weight: 500; color: #7b7e8a; background: transparent; border-bottom: 1px solid #1f2128; }
+  html.ui-dash td { border-bottom: 1px solid #17181d; color: #dcdde3; }
+  @media (hover: hover) { html.ui-dash tbody tr:hover td { background: #14151a; } }
+
+  /* Lists of events, teams and matches. */
+  html.ui-dash .tournament-item, html.ui-dash .rw-event, html.ui-dash .fav-row, html.ui-dash .mt-team {
+    background: #121318; border: 1px solid #1f2128; border-radius: 12px;
+  }
+  html.ui-dash .rw-event.active, html.ui-dash .tournament-item.active { border-color: #8f84e0; background: rgba(143,132,224,0.1); }
+  @media (hover: hover) { html.ui-dash .tournament-item:hover, html.ui-dash .rw-event:hover { border-color: #2c2e38; background: #15161c; } }
+  html.ui-dash .rw-event-name, html.ui-dash .tournament-name { font-weight: 500; color: #ececf1; }
+  html.ui-dash .rw-event-meta, html.ui-dash .tournament-meta { color: #7b7e8a; }
+
+  /* Loading: a lavender ring. */
+  html.ui-dash .loading-spinner { border-color: #22242c; border-top-color: #8f84e0; }
+  html.ui-dash .loading-text { color: #8b8e9a; font-size: 13px; }
+
+  /* Scout's two charts, each with three stat cards beside it, as in the
+     screenshot: "Points per match" (area chart) and "Team profile" (hatched
+     bars, instead of the radar). Drawn by scoutCharts in LOOKS.dash. */
+  html.ui-dash .dsh-grid .detail-radar { display: none; }
+  @media (min-width: 721px) {
+    html.ui-dash .detail-grid.dsh-grid { grid-template-columns: minmax(0, 1fr) 320px; align-items: stretch; }
+    html.ui-dash .dsh-grid .detail-overview { display: contents; }
+    html.ui-dash .dsh-grid .dsh-points { grid-column: 1; grid-row: 1 / span 3; }
+    html.ui-dash .dsh-grid .dsh-prof { grid-column: 1; grid-row: 4 / span 3; }
+    html.ui-dash .dsh-grid .ov-cell { grid-column: 2; }
+    html.ui-dash .dsh-grid .ov-cell:nth-child(1) { grid-row: 1; }
+    html.ui-dash .dsh-grid .ov-cell:nth-child(2) { grid-row: 2; }
+    html.ui-dash .dsh-grid .ov-cell:nth-child(3) { grid-row: 3; }
+    html.ui-dash .dsh-grid .ov-cell:nth-child(4) { grid-row: 4; }
+    html.ui-dash .dsh-grid .ov-cell:nth-child(5) { grid-row: 5; }
+    html.ui-dash .dsh-grid .ov-cell:nth-child(6) { grid-row: 6; }
+  }
+  @media (max-width: 720px) {
+    html.ui-dash .detail-grid.dsh-grid { display: flex; flex-direction: column; }
+    html.ui-dash .dsh-grid .detail-overview { grid-template-columns: 1fr 1fr; gap: 10px; }
+    html.ui-dash .dsh-grid .ov-cell { padding: 13px 14px; }
+    html.ui-dash .dsh-grid .ov-big { font-size: 23px; }
+    html.ui-dash .dsh-grid .ov-sub { grid-column: 1 / -1; justify-self: start; margin-top: 10px; }
+    html.ui-dash .dsh-grid .dsh-prof { order: 3; }
+    html.ui-dash .dsh-panel { padding: 16px 14px 12px; }
+  }
+  html.ui-dash .dsh-panel { position: relative; min-width: 0; background: #111216; border: 1px solid #1d1f26; border-radius: 14px; padding: 18px 22px 14px; }
+  html.ui-dash .dsh-panel-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  html.ui-dash .dsh-panel-t { font-size: 15px; font-weight: 500; color: #ededf2; }
+  html.ui-dash .dsh-panel-s { display: block; margin-top: 4px; font-size: 12px; font-weight: 400; color: #6c6f7b; }
+  html.ui-dash .dsh-legend { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; font-size: 11.5px; color: #8b8e9a; white-space: nowrap; }
+  html.ui-dash .dsh-legend span { display: flex; align-items: center; gap: 8px; }
+  html.ui-dash .dsh-k-own, html.ui-dash .dsh-k-opp { display: inline-block; width: 18px; height: 0; border-top: 2px solid #a99ef0; }
+  html.ui-dash .dsh-k-opp { border-top: 2px dotted #c9cad3; }
+  html.ui-dash .dsh-k-hatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: repeating-linear-gradient(135deg, #a99ef0 0 2px, rgba(143,132,224,0.38) 2px 5px); }
+  html.ui-dash .dsh-plot { position: relative; }
+  html.ui-dash .dsh-svg { display: block; overflow: visible; touch-action: pan-y; }
+  html.ui-dash .dsh-gl { stroke: #1c1d24; stroke-width: 1; }
+  html.ui-dash .dsh-sep { stroke: #25262e; stroke-width: 1; stroke-dasharray: 2 4; }
+  html.ui-dash .dsh-tick { fill: #5f626d; font-size: 10.5px; }
+  html.ui-dash .dsh-xl { fill: #8b8e9a; font-size: 11px; }
+  html.ui-dash .dsh-own { fill: none; stroke: #a99ef0; stroke-width: 2; stroke-linejoin: round; }
+  html.ui-dash .dsh-opp { fill: none; stroke: #c9cad3; stroke-width: 1.5; stroke-dasharray: 2 4; stroke-linecap: round; opacity: 0.75; }
+  html.ui-dash .dsh-cross { stroke: #8f84e0; stroke-width: 1.5; }
+  html.ui-dash .dsh-cross, html.ui-dash .dsh-dot { visibility: hidden; }
+  html.ui-dash .dsh-svg.on .dsh-cross, html.ui-dash .dsh-svg.on .dsh-dot { visibility: visible; }
+  html.ui-dash .dsh-dot { fill: #0e0f13; stroke: #f3f3f7; stroke-width: 2; }
+  html.ui-dash .dsh-dot-o { stroke: #9fa2ad; }
+  html.ui-dash .dsh-tip { position: absolute; z-index: 3; min-width: 178px; padding: 12px 14px; background: rgba(21,22,28,0.97); border: 1px solid #2c2e38; border-radius: 10px; box-shadow: 0 14px 34px rgba(0,0,0,0.5); pointer-events: none; font-size: 12px; color: #a4a7b2; }
+  html.ui-dash .dsh-tip[hidden] { display: none; }
+  html.ui-dash .dsh-tip-h { color: #ededf2; font-weight: 500; font-size: 13px; margin-bottom: 9px; }
+  html.ui-dash .dsh-tip-r { display: flex; gap: 8px; align-items: center; font-size: 11.5px; }
+  html.ui-dash .dsh-tip .dsh-k-own, html.ui-dash .dsh-tip .dsh-k-opp { width: 9px; height: 9px; border: 2px solid #f3f3f7; border-radius: 50%; }
+  html.ui-dash .dsh-tip .dsh-k-opp { border-color: #9fa2ad; }
+  html.ui-dash .dsh-tip-v { margin: 3px 0 0 17px; color: #ededf2; font-weight: 600; font-size: 13px; }
+  html.ui-dash .dsh-tip-v span { color: #8b8e9a; font-weight: 400; font-size: 12px; }
+  html.ui-dash .dsh-tip-d { margin: 2px 0 9px 17px; font-size: 11.5px; font-weight: 600; color: #9fa2ad; }
+  html.ui-dash .dsh-tip-d.up { color: #4fe0a0; }
+  html.ui-dash .dsh-tip-d.down { color: #f6a39c; }
+  html.ui-dash .dsh-tip-e { margin-top: 2px; padding-top: 8px; border-top: 1px solid #23252d; font-size: 11px; color: #6c6f7b; max-width: 230px; }
+  html.ui-dash .dsh-track { fill: rgba(143,132,224,0.12); stroke: rgba(143,132,224,0.16); }
+  html.ui-dash .dsh-cap { stroke: #c4bbff; stroke-width: 2; }
+  html.ui-dash .dsh-chip rect { fill: #15161c; stroke: #2c2e38; }
+  html.ui-dash .dsh-chip text { fill: #ededf2; font-size: 11px; font-weight: 600; }
+  html.ui-dash .dsh-chip.none text { fill: #6c6f7b; font-weight: 500; }
+  html.ui-dash .dsh-empty { padding: 60px 0; text-align: center; color: #6c6f7b; font-size: 13px; }
   /* Which look this is, and the way back. */
   .ui-chip { position: fixed; right: 14px; bottom: 14px; z-index: 60; display: flex; gap: 10px; align-items: center;
     background: var(--card2); color: var(--text-dim); border: 1px solid var(--border); border-radius: 999px;
@@ -3849,7 +4502,7 @@ function rwMergePublished(eid, local) {
 // One release number across index.html, proxy.js and sw.js, so the debug page
 // can prove all three are the versions you just deployed. Bump all three
 // together; a mismatch means one of the files didn't land.
-const APP_BUILD = 'v215';
+const APP_BUILD = 'v216';
 
 const vsDebug = {
   errors: [],        // last few failed API calls
@@ -18807,7 +19460,8 @@ function buildRadarSVG(axes) {
     return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.5" style="fill:var(--accent-bright)"/>`;
   }).join('');
   // v206: 44 spare on each side, so "Experience" and "World Skill" are not cut off.
-  return `<svg viewBox="-44 0 ${size + 88} ${size}" class="radar-svg" xmlns="http://www.w3.org/2000/svg">
+  // data-axes: the numbers again, for a look that draws them its own way (?ui=dash).
+  return `<svg viewBox="-44 0 ${size + 88} ${size}" class="radar-svg" xmlns="http://www.w3.org/2000/svg" data-axes="${esc(JSON.stringify(axes.map(a => ({ label: a.label, value: a.value === undefined ? null : a.value }))))}">
     ${grid}${spokes}
     <polygon points="${valPts}" fill-opacity="0.28" stroke-width="2" stroke-linejoin="round" style="fill:var(--accent);stroke:var(--accent-bright)"/>
     ${dots}${labels}
