@@ -5,7 +5,7 @@ with no memory of the sessions that produced it. Read this before changing
 anything in the Jumper or `api/proxy.js`; several of the bugs below were fixed,
 regressed, and fixed again because the reasoning wasn't written down.
 
-Current release: **v219**. Everything green: 155 test files.
+Current release: **v220**. Everything green: 156 test files.
 
 **Since v132 the page is edited in `src/index.html` and `index.html` is BUILT** (`node tools/build.mjs`, needs `npm install`). Never edit `index.html` by hand; t122 fails if it is not exactly what the source builds. `APP_BUILD` lives in `src/index.html`. (The `v19` in §8's
 example output is an example; the number in the three files is what counts.)
@@ -2972,6 +2972,18 @@ on 2026-11-16 mentioned a 10-point autonomous bonus for qualification matches,
 so `VT_PTS_AUTO` may be 2 high — negligible against match totals, but check.
 Matches tracked before v115 have no pins and cannot be checked without being
 tracked again.
+
+**v220 — ?ui=spec, the rest.** "i dont like these [quick links] i want
+dedicated buttons … or a search bar on top, build the rest". A search in the
+top bar (`specSearch`: team numbers to Scout, anything else to Tournament;
+"/" from anywhere; a search icon on a phone), six buttons on My team, and
+Skills rankings (`specSkills`, wrapping `renderSkillsPage`: one table, a
+search, "My team #N" that loads pages until it finds you, numbered pages),
+Finder (`specFinder`, from `window._escoutRows`, which `runEventScout` now
+keeps) and Favorites (`specFavs`, from the snapshots `favFill` keeps, redrawn
+when `vsSnapPut` writes; world rank from the season skills board). The
+Jumper is the app's own, restyled (video beside the list when there is one).
+Check: t198.
 
 **v219 — ?ui=spec.** The owner had ChatGPT draw a design spec (14 pages,
 tokens, desktop 1440 and phone 390) and asked for it built, with: a top bar

@@ -4092,6 +4092,64 @@
     html.sp-on .sp-sw span { display: none; }
     html.sp-on .sp-sw i { width: 34px; height: 34px; font-size: 12px; }
   }
+
+  /* ── v220: search on top; buttons on My team; the last four pages ──── */
+  html.sp-on .sp-gsearch { flex: 0 1 260px; height: 36px; }
+  html.sp-on .sp-gsearch input { height: 36px; font-size: 13.5px; background: var(--sp-panel); }
+  html.sp-on .sp-gsearch kbd { padding: 2px 6px; }
+  html.sp-on .sp-phone-ico { display: none; }
+  @media (max-width: 1120px) and (min-width: 721px) { html.sp-on .sp-gsearch { flex-basis: 170px; } html.sp-on .sp-gsearch kbd { display: none; } html.sp-on .sp-nav button { padding: 0 8px; } }
+  @media (max-width: 720px) {
+    html.sp-on .sp-phone-ico { display: grid; }
+    html.sp-on .sp-gsearch { display: none; }
+    html.sp-on.sp-searching .sp-gsearch { display: flex; position: fixed; left: 12px; right: 12px; top: 64px; z-index: 960; height: 46px; flex-basis: auto; box-shadow: 0 16px 40px rgba(0,0,0,0.5); }
+    html.sp-on.sp-searching .sp-gsearch input { height: 46px; font-size: 16px; }
+    html.sp-on.sp-searching .sp-gsearch kbd { display: none; }
+  }
+  html.sp-on .sp-gobtns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  html.sp-on .sp-gobtn { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 18px; min-height: 92px; padding: 16px; border: 1px solid var(--sp-line); border-radius: var(--sp-r-card); background: var(--sp-panel); color: var(--sp-ink); font-size: 14.5px; font-weight: 500; text-align: left; cursor: pointer; }
+  html.sp-on .sp-gobtn .sp-i { width: 22px; height: 22px; color: var(--sp-accent); }
+  @media (hover: hover) { html.sp-on .sp-gobtn:hover { border-color: color-mix(in srgb, var(--sp-accent) 45%, var(--sp-line)); background: var(--sp-selected); } }
+  html.sp-on .sp-rank { width: 70px; color: var(--sp-secondary); }
+  html.sp-on tr.me .sp-rank, html.sp-on tr.me .sp-total { color: var(--sp-accent); }
+  html.sp-on .sp-total { font-weight: 600; font-size: 15px; }
+  html.sp-on td.sp-chev { width: 30px; color: var(--sp-caption); }
+  html.sp-on td.sp-chev .sp-i { width: 15px; height: 15px; }
+  html.sp-on .sp-pager { display: flex; align-items: center; gap: 4px; margin-top: 16px; }
+  html.sp-on .sp-pg { min-width: 32px; height: 32px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: var(--sp-secondary); font-size: 13.5px; cursor: pointer; }
+  html.sp-on .sp-pg.on { background: var(--sp-selected); color: var(--sp-accent); font-weight: 600; }
+  html.sp-on .sp-pager .sp-ico:disabled { opacity: 0.35; cursor: default; }
+  html.sp-on #skillsTableWrap .skill-row.selected td { background: var(--sp-selected); }
+  html.sp-on #skillsTableWrap tr.skill-row { display: table-row !important; padding: 0 !important; margin: 0 !important; border: 0 !important; background: none !important; grid-template-columns: none !important; box-shadow: none !important; }
+  html.sp-on #skillsTableWrap tr.skill-row.me td { background: var(--sp-row-hi); }
+  html.sp-on .sp-field { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--sp-secondary); }
+  html.sp-on .sp-field::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--sp-caption); }
+  html.sp-on .sp-field.easy::before { background: var(--sp-positive); }
+  html.sp-on .sp-field.medium::before { background: var(--sp-caution); }
+  html.sp-on .sp-field.hard::before { background: var(--sp-muted); }
+  html.sp-on .sp-big { font-size: 18px; font-weight: 600; display: block; }
+  html.sp-on #escoutResults .sim-caveat { color: var(--sp-caption); font-size: 13px; }
+  html.sp-on .sp-favsrc, html.sp-on #tab-favs .fav-add, html.sp-on #tab-favs .fav-empty { display: none !important; }
+  html.sp-on .sp-findmore { width: 100%; justify-content: center; margin-top: 18px; }
+  html.sp-on #spFavs .sp-table td.num .sp-star { margin-left: auto; }
+  /* Jumper: the app's page, on the spec's surfaces, video beside the list. */
+  html.ui-spec #tab-rewatch .rw-block { margin-bottom: 16px; }
+  html.ui-spec .rw-embed, html.ui-spec #rwPlayer iframe { border-radius: var(--sp-r-card); overflow: hidden; }
+  html.ui-spec .rw-group-label { font-size: 13px; color: var(--sp-muted); font-weight: 500; }
+  html.ui-spec .rw-watch { background: var(--sp-selected); color: var(--sp-accent); border-color: transparent; }
+  html.ui-spec .rw-score { font-weight: 600; }
+  html.ui-spec .rw-event { border-radius: var(--sp-r-control); }
+  @media (min-width: 1100px) {
+    html.sp-on #rwResults:has(#rwPlayer) { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr); gap: 20px; align-items: start; }
+    html.sp-on #rwResults:has(#rwPlayer) > * { grid-column: 1 / -1; }
+    html.sp-on #rwResults:has(#rwPlayer) > :has(#rwPlayer) { grid-column: 1; position: sticky; top: 84px; }
+    html.sp-on #rwResults:has(#rwPlayer) > :has(.rw-list) { grid-column: 2; max-height: calc(100vh - 110px); overflow: auto; }
+  }
+  @media (max-width: 720px) {
+    html.sp-on .sp-gobtns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    html.sp-on .sp-gobtn { min-height: 76px; padding: 12px; font-size: 13px; gap: 10px; }
+    html.sp-on .sp-pager .sp-pg:not(.on) { display: none; }
+  }
   /* ══ ?ui=spec end ═══════════════════════════════════════════════════════ */
   /* Which look this is, and the way back. */
   .ui-chip { position: fixed; right: 14px; bottom: 14px; z-index: 60; display: flex; gap: 10px; align-items: center;
@@ -5014,7 +5072,7 @@ function rwMergePublished(eid, local) {
 // One release number across index.html, proxy.js and sw.js, so the debug page
 // can prove all three are the versions you just deployed. Bump all three
 // together; a mismatch means one of the files didn't land.
-const APP_BUILD = 'v219';
+const APP_BUILD = 'v220';
 
 const vsDebug = {
   errors: [],        // last few failed API calls
@@ -8167,6 +8225,33 @@ function specAvatar() {
   a.textContent = (name.trim()[0] || (n || '?').replace(/\d/g, '')[0] || n[0] || '?').toUpperCase();
 }
 
+// The top bar's search: a team number (or several) scouts them; anything
+// else (an event code, an event's name) opens it in Tournament.
+function specSearch(form) {
+  const inp = form.querySelector('input'), v = (inp.value || '').trim();
+  if (!v) return;
+  const parts = v.split(/[\s,]+/).filter(Boolean);
+  const teamish = parts.every(p => /^(\d{1,5}[A-Za-z]{0,2}|[A-Za-z]{2,5}\d{1,2})$/.test(p));
+  document.documentElement.classList.remove('sp-searching');
+  inp.value = '';
+  inp.blur();
+  try {
+    if (teamish) {
+      switchTab('scout');
+      const ti = document.getElementById('detailTeamInput');
+      if (ti) { ti.value = parts.join(', ').toUpperCase(); runDetailedScout(); }
+    } else {
+      switchTab('tournament');
+      const ei = document.getElementById('tournamentInput');
+      if (ei) { ei.value = v; findTournament(); }
+    }
+  } catch (e) {}
+}
+function specSearchOpen() {
+  document.documentElement.classList.add('sp-searching');
+  const i = document.querySelector('.sp-gsearch input');
+  if (i) { i.focus(); i.select(); }
+}
 function specLook() {
   if (SPEC.on) return;
   SPEC.on = true;
@@ -8178,7 +8263,9 @@ function specLook() {
   top.innerHTML = `<div class="sp-top-in">
       <button class="sp-logo" type="button" onclick="specGo(vsIsPhone() ? 'favs' : 'home')" aria-label="VEX Scout: my team">${SP_LOGO}<span>VEX Scout</span></button>
       <nav class="sp-nav" aria-label="Pages">${SP_TABS.map(([t, l]) => `<button type="button" data-sp-tab="${t}" onclick="specGo('${teamAttr(t)}')">${l}</button>`).join('')}</nav>
+      <form class="sp-search sp-gsearch" role="search" onsubmit="event.preventDefault();specSearch(this)">${spI('search')}<input type="search" name="q" placeholder="Search a team or event" aria-label="Search a team or event" autocomplete="off" spellcheck="false" enterkeyhint="search"><kbd>/</kbd></form>
       <div class="sp-top-r">
+        <button class="sp-ico sp-phone-ico" type="button" onclick="specSearchOpen()" aria-label="Search">${spI('search')}</button>
         <label class="sp-season" title="Season">${spI('cal', 'sp-cal')}<span id="spSeasonLab"></span>${spI('down')}
           <select id="spSeasonSel" aria-label="Season" onchange="specSeasonPick(this.value)"></select></label>
         <span class="sp-sep"></span>
@@ -8204,7 +8291,12 @@ function specLook() {
       ${SP_MORE.map(([t, l, i]) => `<button class="sp-sheet-row" type="button" onclick="specGo('${teamAttr(t)}')">${spI(i)}<span>${l}</span>${spI('right', 'sp-chev')}</button>`).join('')}
     </div>`;
   d.body.appendChild(sheet);
-  d.addEventListener('keydown', e => { if (e.key === 'Escape') specSheet(false); });
+  d.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { specSheet(false); d.documentElement.classList.remove('sp-searching'); }
+    // "/" from anywhere that is not a box being typed in: the search.
+    const tag = (e.target && e.target.tagName) || '';
+    if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(tag) && !e.ctrlKey && !e.metaKey) { e.preventDefault(); specSearchOpen(); }
+  });
 
   // Each page's own season box steps aside for the top bar's.
   for (const id of SP_SEASON_IDS) {
@@ -8332,6 +8424,22 @@ function specPagesInit() {
     return r;
   };
   specSettingsDraw();
+  specWrap('renderSkillsPage', specSkills);
+  const es0 = window.runEventScout;
+  window.runEventScout = async function () {
+    window._escoutRows = null;
+    const r = await es0.apply(this, arguments);
+    try { specFinder(); } catch (e) { try { console.error('spec finder:', e); } catch (_) {} }
+    return r;
+  };
+  specWrap('favsRender', specFavs);
+  const snap0 = window.vsSnapPut;
+  window.vsSnapPut = function () {
+    const r = snap0.apply(this, arguments);
+    clearTimeout(SPEC.favT);
+    SPEC.favT = setTimeout(() => { try { specFavsDraw(); } catch (e) {} }, 120);
+    return r;
+  };
   const run0 = window.runDetailedScout;
   window.runDetailedScout = async function () {
     const r = await run0.apply(this, arguments);
@@ -8545,7 +8653,8 @@ function specStarToggle(b) {
   const n = b.dataset.team;
   try { vsFavToggle(n); } catch (e) {}
   const on = vsFavHas(String(n).toUpperCase());
-  document.querySelectorAll(`.sp-star[data-team="${CSS.escape(n)}"]`).forEach(x => { x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+  document.querySelectorAll('.sp-star').forEach(x => { if (x.dataset.team === n) { x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); } });
+  try { specFavsDraw(); } catch (e) {}
 }
 function specGoJumper(num) {
   switchTab('rewatch');
@@ -8955,7 +9064,7 @@ async function specHome() {
     ['AWP rate', pct(d.awpRate), d.totalRankedMatches ? `${d.finalAwpCount} of ${d.totalRankedMatches} qualifiers` : 'no data'],
     ['Events', String((d.eventsList || []).length), `${(d.eventsList || []).filter(e => /signature/i.test(e.name || '')).length} signature event`]
   ];
-  const links = [['scout', 'Scout a team', 'scout'], ['favs', 'Favorites', 'star'], ['tournament', 'Pick list', 'list'], ['rewatch', 'Jumper', 'play'], ['simulator', 'Find an event', 'compass'], ['skills', 'Skills rankings', 'bars']];
+  const links = [['scout', 'Scout a team', 'scout'], ['tournament', ev ? 'Our event' : 'Tournament', 'trophy'], ['rewatch', 'Jumper', 'play'], ['favs', 'Favorites', 'star'], ['simulator', 'Find an event', 'compass'], ['skills', 'Skills rankings', 'bars']];
   const loc = d.locationStr && d.locationStr !== '—' ? d.locationStr : '';
   const box = document.createElement('div');
   box.className = 'sp-home';
@@ -8969,7 +9078,7 @@ async function specHome() {
     <div class="sp-home-grid"><div><div class="sp-chart-h"><span class="sp-h2">Recent results</span><button type="button" class="sp-link" onclick="specScoutTeamNow('${teamAttr(n)}', 'matches')">All matches</button></div>
       ${recent.length ? `<div class="sp-table"><table><thead><tr><th>Match</th><th>Partner</th><th>Opponents</th><th class="num">Score</th><th class="num">Result</th></tr></thead><tbody>
       ${recent.map(x => `<tr><td>${esc(x.name)}</td><td>${x.partners.map(esc).join(' + ')}</td><td>${x.opp.map(esc).join(' + ')}</td><td class="num">${x.s} – ${x.o}</td><td class="num">${x.s > x.o ? '<span class="sp-win">Win</span>' : x.s < x.o ? '<span class="sp-cap">Loss</span>' : '<span class="sp-cap">Tie</span>'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="sp-empty">No matches played yet this season.</div>'}</div>
-      <div><div class="sp-chart-h"><span class="sp-h2">Quick links</span></div><div class="sp-qlinks">${links.map(([tab, l, i]) => `<button type="button" data-go="${teamAttr(tab)}" onclick="specQuick(this.dataset.go)">${spI(i)}<span>${l}</span>${spI('right', 'sp-chev')}</button>`).join('')}</div></div></div>`;
+      <div><div class="sp-chart-h"><span class="sp-h2">Go to</span></div><div class="sp-gobtns">${links.map(([tab, l, i]) => `<button type="button" class="sp-gobtn" data-go="${teamAttr(tab)}" onclick="specQuick(this.dataset.go)">${spI(i)}<span>${l}</span></button>`).join('')}</div></div></div>`;
   SPEC.homeEv = ev ? ev.id : null;
   host.querySelectorAll(':scope > .home-head, :scope > .home-grid, :scope > #homeChart').forEach(el => el.classList.add('sp-hide'));
   host.insertBefore(box, host.firstChild);
@@ -8994,6 +9103,112 @@ function specScoutTeamNow(num, pane) {
 }
 // ── Settings: appearance as the spec has it (Dark / Light, 17 colours) ──
 const SP_ACC_HEX = { lavender: '#C1AAFF', purple: '#D59AFF', orchid: '#E2A5EC', pink: '#F7A1D8', apricot: '#FFCAA4', orange: '#FFB36B', gold: '#E7B755', yellow: '#F6D673', lime: '#BEE785', green: '#86E0A7', mint: '#82E7C5', sage: '#A3C1A0', sand: '#E6D6AC', taupe: '#B6A397', grey: '#D0D0D6', red: '#FF8288', blue: '#83B3FF' };
+// ── Skills rankings: one table, your team a button away ──────────────────
+function specSkills() {
+  const wrap = document.getElementById('skillsTableWrap');
+  if (!wrap || !skillsState.rankedItems.length) return;
+  const q = (SPEC.skQ || '').trim().toLowerCase(), me = vsMyTeam(), all = skillsState.rankedItems;
+  const filtered = !!(skillsState.state || skillsState.subregion);
+  const rankOf = (t, i) => filtered ? i + 1 : ((t.rank && t.rank !== 999999) ? t.rank : i + 1);
+  let items = all.map((t, i) => ({ t, r: rankOf(t, i) }));
+  if (q) items = items.filter(x => String(x.t.number).toLowerCase().includes(q) || String(x.t.team_name || '').toLowerCase().includes(q));
+  const size = skillsState.pageSize, pages = Math.max(1, Math.ceil(items.length / size));
+  const page = q ? Math.min(SPEC.skPage || 0, pages - 1) : skillsState.currentPage, start = page * size, rows = items.slice(start, start + size);
+  const mine = all.findIndex(t => t.number === me);
+  const more = !skillsState.doneLoading;
+  const pg = [...new Set([0, page - 1, page, page + 1, pages - 1].filter(p => p >= 0 && p < pages))].sort((a, b) => a - b);
+  wrap.innerHTML = `<div class="sp-toolbar sp-sktool"><label class="sp-search" style="flex:0 1 300px">${spI('search')}<input type="search" placeholder="Search teams" aria-label="Search teams" value="${esc(SPEC.skQ || '')}" oninput="SPEC.skQ=this.value;SPEC.skPage=0;specSkills();this.focus&&setTimeout(()=>{const i=document.querySelector('.sp-sktool input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}})"></label><span class="sp-grow"></span>
+      ${me ? `<button type="button" class="sp-btn sm" onclick="specSkillsMine()">${spI('target')}My team${mine >= 0 ? ' #' + rankOf(all[mine], mine) : ''}</button>` : ''}</div>
+    <div class="sp-table"><table><thead><tr><th>Rank</th><th>Team</th><th class="num">Autonomous</th><th class="num">Driver</th><th class="num">Total</th><th></th></tr></thead><tbody>
+    ${rows.map(({ t, r }) => `<tr class="skill-row go${t.number === me ? ' me' : ''}" data-team="${esc(t.number)}" onclick="scoutFromSkillsRow('${teamAttr(t.number)}', event)"><td class="sp-rank">${r}</td>
+      <td><span class="sp-tn">${esc(t.number)}</span>${t.number === me ? '<span class="sp-me">My team</span>' : ''}<span class="sp-tname">${esc(t.team_name || '')}</span></td>
+      <td class="num">${esc(String(t.programming))}</td><td class="num">${esc(String(t.driver))}</td><td class="num"><b class="sp-total">${esc(String(t.combined))}</b></td><td class="sp-chev">${spI('right')}</td></tr>`).join('') || '<tr><td colspan="6" class="sp-empty">No team matches.</td></tr>'}
+    </tbody></table></div>
+    <div class="sp-pager"><span class="sp-cap">${items.length ? `${start + 1}–${start + rows.length} of ${items.length}${more && !q ? '+' : ''} teams` : ''}</span><span class="sp-grow"></span>
+      <button type="button" class="sp-ico" aria-label="Previous page" ${page ? '' : 'disabled'} onclick="specSkillsGo(${Number(page - 1)})">${spI('left')}</button>
+      ${pg.map((p, i) => `${i && p - pg[i - 1] > 1 ? '<span class="sp-cap">…</span>' : ''}<button type="button" class="sp-pg${p === page ? ' on' : ''}" onclick="specSkillsGo(${Number(p)})">${p + 1}</button>`).join('')}
+      <button type="button" class="sp-ico" aria-label="Next page" ${page < pages - 1 || (more && !q) ? '' : 'disabled'} onclick="specSkillsGo(${Number(page + 1)})">${spI('right')}</button></div>`;
+  try { updateSkillsSelectionUI(); } catch (e) {}
+}
+async function specSkillsGo(p) {
+  if (SPEC.skQ) { SPEC.skPage = Math.max(0, p); specSkills(); return; }
+  if (p > skillsState.currentPage) { while (skillsState.currentPage < p) { const before = skillsState.currentPage; await nextSkillsPage(); if (skillsState.currentPage === before) break; } }
+  else { skillsState.currentPage = Math.max(0, p); renderSkillsPage(); }
+}
+async function specSkillsMine() {
+  const me = vsMyTeam();
+  SPEC.skQ = '';
+  for (let k = 0; k < 400 && !skillsState.rankedItems.some(t => t.number === me) && !skillsState.doneLoading; k++) {
+    const before = skillsState.rankedItems.length;
+    await nextSkillsPage();
+    if (skillsState.rankedItems.length === before && skillsState.doneLoading) break;
+  }
+  const i = skillsState.rankedItems.findIndex(t => t.number === me);
+  if (i < 0) { const w = document.querySelector('.sp-sktool .sp-btn'); if (w) w.textContent = `${me} has no skills score in this list`; return; }
+  skillsState.currentPage = Math.floor(i / skillsState.pageSize);
+  renderSkillsPage();
+  const row = document.querySelector(`#skillsTableWrap tr[data-team="${me}"]`);
+  if (row) row.scrollIntoView({ block: 'center' });
+}
+// ── Finder: the events as a table ────────────────────────────────────────
+function specFinder() {
+  const R = window._escoutRows, host = document.getElementById('escoutResults');
+  if (!R || !host || host.querySelector('.sp-find')) return;
+  const tag = { EASY: 'Easier field', MEDIUM: 'Middle field', HARD: 'Harder field', UNRATED: 'Not rated yet' };
+  const ord = n => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+  const box = document.createElement('div');
+  box.className = 'sp-find';
+  box.innerHTML = `<div class="sp-toolbar"><div><div class="sp-h2">Events for ${esc(R.you)}</div><div class="sp-cap">${esc(R.scope === 'signature' ? 'Signature events' : R.where || '')} · easiest field first. Predicted finishes use who is registered now.</div></div></div>
+    <div class="sp-table"><table><thead><tr><th>Event</th><th>Date</th><th class="num">Registered</th><th>Field</th><th class="num">Predicted finish</th></tr></thead><tbody>
+    ${R.rows.map(r => `<tr><td><span class="sp-tn" style="white-space:normal">${esc(r.name)}</span>${r.sig ? ' <span class="sp-pill">Signature</span>' : ''}<span class="sp-tname">${esc(r.loc || '')}</span></td>
+      <td>${esc(r.start || '')}</td><td class="num">${esc(String(r.teams ?? '—'))}</td><td><span class="sp-field ${String(r.tag || '').toLowerCase()}">${tag[r.tag] || '—'}</span></td>
+      <td class="num">${r.myPos ? `<span class="sp-ml sp-big">${ord(r.myPos)}</span><span class="sp-tname">of ${esc(String(r.teams))}</span>` : '<span class="sp-cap">—</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+  const old = host.querySelector('.pick-list');
+  if (old) { old.classList.add('sp-hide'); old.parentNode.insertBefore(box, old); }
+  else host.insertBefore(box, host.firstChild);
+  const lab = host.querySelector('.sim-block-label');
+  if (lab) lab.classList.add('sp-hide');
+}
+// ── Favorites: one list, with win rate and world skills rank ─────────────
+function specFavs() {
+  const panel = document.getElementById('tab-favs'), host = document.getElementById('favsResults');
+  if (!panel || !host) return;
+  host.classList.add('sp-favsrc');
+  let box = document.getElementById('spFavs');
+  if (!box) { box = document.createElement('div'); box.id = 'spFavs'; host.parentNode.insertBefore(box, host); }
+  specFavsDraw();
+  const sid = document.getElementById('detailSeasonSelect')?.value, grade = document.getElementById('detailGradeSelect')?.value || 'High School';
+  if (sid && SPEC.favBoardFor !== sid + grade) {
+    SPEC.favBoardFor = sid + grade;
+    getFullSeasonSkills(sid, grade).then(b => {
+      const m = new Map();
+      for (const t of (b && b.teams) || []) { const n = String(t.number || (t.team && (t.team.team || t.team.number)) || '').toUpperCase(); if (n && t.rank) m.set(n, t.rank); }
+      SPEC.favRanks = m;
+      specFavsDraw();
+    }).catch(() => {});
+  }
+}
+function specFavsDraw() {
+  const box = document.getElementById('spFavs');
+  if (!box) return;
+  const me = vsMyTeam(), q = (SPEC.favQ || '').toLowerCase(), sort = SPEC.favSort || 'world';
+  const R = SPEC.favRanks || new Map();
+  let L = vsFavList().map(n => { const s = vsSnapGet(n) || {}, r = s.rank || null, g = r ? r.wins + r.losses + r.ties : 0;
+    return { n, name: s.name || '', wr: g ? r.wins / g * 100 : null, rec: r ? `${r.wins}–${r.losses}${r.ties ? '–' + r.ties : ''}` : '', world: R.get(n) || null }; });
+  if (q) L = L.filter(x => x.n.toLowerCase().includes(q) || x.name.toLowerCase().includes(q));
+  const by = { world: (a, b) => (a.world ?? 1e9) - (b.world ?? 1e9), win: (a, b) => (b.wr ?? -1) - (a.wr ?? -1), team: (a, b) => a.n.localeCompare(b.n, undefined, { numeric: true }) };
+  L.sort(by[sort] || by.world);
+  const head = document.querySelector('#tab-favs .sp-sub');
+  if (head) head.textContent = `${vsFavList().length} team${vsFavList().length === 1 ? '' : 's'}`;
+  box.innerHTML = `<div class="sp-toolbar"><label class="sp-search" style="flex:1 1 220px">${spI('search')}<input type="search" placeholder="Search favorites" aria-label="Search favorites" value="${esc(SPEC.favQ || '')}" oninput="SPEC.favQ=this.value;specFavsDraw();const i=document.querySelector('#spFavs input');i.focus();i.setSelectionRange(i.value.length,i.value.length)"></label>
+      ${vsFavList().length > 1 ? `<button type="button" class="sp-btn pri" onclick="specScoutTeamNow('${listAttr(vsFavList().slice(0, 8).join(','))}')">${spI('compare')}Compare</button>` : ''}
+      <label class="sp-btn sm sp-selbtn">${spI('sort')}<select aria-label="Sort" onchange="SPEC.favSort=this.value;specFavsDraw()">${[['world', 'World skills rank'], ['win', 'Win rate'], ['team', 'Team']].map(([v, l]) => `<option value="${v}"${v === sort ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
+    ${L.length ? `<div class="sp-table"><table><thead><tr><th>Team</th><th class="num">Win rate</th><th class="num">World rank</th><th></th></tr></thead><tbody>
+    ${L.map(x => `<tr class="go${x.n === me ? ' me' : ''}" onclick="specScoutTeamNow('${teamAttr(x.n)}')"><td><span class="sp-tn">${esc(x.n)}</span>${x.n === me ? '<span class="sp-me">My team</span>' : ''}<span class="sp-tname">${esc(x.name)}</span></td>
+      <td class="num">${x.wr === null ? '<span class="sp-cap">—</span>' : `${Math.round(x.wr)}%<span class="sp-tname">${esc(x.rec)} at its event</span>`}</td><td class="num">${x.world ? '#' + x.world : '<span class="sp-cap">—</span>'}</td>
+      <td class="num">${x.n === me ? '' : specStar(x.n)}</td></tr>`).join('')}</tbody></table></div>` : `<div class="sp-empty">${vsFavList().length ? 'No favorite matches.' : 'No favorites yet. Tap the star next to any team.'}</div>`}
+    <button type="button" class="sp-btn sp-findmore" onclick="specSearchOpen()">${spI('search')}Find another team</button>`;
+}
 function specSettingsDraw() {
   const panel = document.getElementById('tab-settings'), old = document.getElementById('themeDropdown');
   if (!panel || !old) return;
@@ -22422,6 +22637,8 @@ async function runEventScout() {
     const scopeLabel = scope === 'signature' ? 'signature events'
       : scope === 'both' ? `${esc(where)} + signature events`
       : esc(where);
+    // v220: the list as data, for a look that draws it its own way (?ui=spec).
+    window._escoutRows = { rows, you, where: myVexRegion || myState, scope };
     let html = `<div class="sim-result">`;
     html += `<div class="sim-block-label">Optimal events for ${esc(you)} · ${scopeLabel}${myTs !== null ? ` (TS ${myTs.toFixed(0)})` : myRank ? ` (world skills #${myRank})` : ''} · easiest field first${wanted.length > CAP ? ` · nearest ${CAP} of ${wanted.length}` : ''}</div>`;
     if (scope !== 'signature') {
