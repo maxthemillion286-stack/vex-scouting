@@ -23,7 +23,8 @@ await settle(win, 600);
 ok('anything else opens it in Tournament', d.querySelector('.tab-btn.active').dataset.tab === 'tournament' && d.getElementById('tournamentInput').value === 'RE-V5RC-25-0191');
 win.switchTab('home');
 await settle(win, 900);
-ok('My team: buttons, not a list of links', d.querySelectorAll('#homeResults .sp-gobtn').length === 6 && !d.querySelector('#homeResults .sp-qlinks'));
+// v221: "arent they just repeats of things that can already be done" — the buttons went too.
+ok('My team: no links that repeat the tabs', !d.querySelector('#homeResults .sp-gobtn, #homeResults .sp-qlinks') && !!d.querySelector('#homeResults .sp-home .sp-table'));
 win.switchTab('skills');
 await win.eval('loadSkillsRankings()');
 await settle(win, 600);

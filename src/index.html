@@ -4048,7 +4048,8 @@
   html.sp-on .sp-next-name { font-size: 24px; font-weight: 600; margin: 6px 0; }
   html.sp-on .sp-next-when div { display: flex; align-items: center; gap: 10px; color: var(--sp-secondary); }
   html.sp-on .sp-next .sp-cap .sp-i { width: 14px; height: 14px; vertical-align: -2px; }
-  html.sp-on .sp-home-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 40px; }
+  html.sp-on .sp-home-grid { display: block; }
+  html.sp-on .sp-trk-foot { margin: -14px 0 22px; }
   html.sp-on .sp-qlinks button { display: flex; align-items: center; gap: 14px; width: 100%; height: 56px; padding: 0 4px; border: 0; border-top: 1px solid var(--sp-line); background: none; color: var(--sp-ink); font-size: 14.5px; cursor: pointer; text-align: left; }
   html.sp-on .sp-qlinks button:last-child { border-bottom: 1px solid var(--sp-line); }
   html.sp-on .sp-qlinks .sp-i { color: var(--sp-secondary); }
@@ -4084,7 +4085,6 @@
     html.sp-on .sp-next { grid-template-columns: 1fr; gap: 12px; padding: 18px; }
     html.sp-on .sp-home-grid { grid-template-columns: 1fr; gap: 28px; }
     html.sp-on .sp-home .sp-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    html.sp-on .sp-home .sp-stat:nth-child(n+4) { display: none; }
     html.sp-on #tab-settings.active { grid-template-columns: 1fr; }
     html.sp-on #tab-settings > .set-group.sp-appear { grid-column: auto; grid-row: auto; }
     html.sp-on .sp-swatches { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
@@ -4106,10 +4106,6 @@
     html.sp-on.sp-searching .sp-gsearch input { height: 46px; font-size: 16px; }
     html.sp-on.sp-searching .sp-gsearch kbd { display: none; }
   }
-  html.sp-on .sp-gobtns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  html.sp-on .sp-gobtn { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 18px; min-height: 92px; padding: 16px; border: 1px solid var(--sp-line); border-radius: var(--sp-r-card); background: var(--sp-panel); color: var(--sp-ink); font-size: 14.5px; font-weight: 500; text-align: left; cursor: pointer; }
-  html.sp-on .sp-gobtn .sp-i { width: 22px; height: 22px; color: var(--sp-accent); }
-  @media (hover: hover) { html.sp-on .sp-gobtn:hover { border-color: color-mix(in srgb, var(--sp-accent) 45%, var(--sp-line)); background: var(--sp-selected); } }
   html.sp-on .sp-rank { width: 70px; color: var(--sp-secondary); }
   html.sp-on tr.me .sp-rank, html.sp-on tr.me .sp-total { color: var(--sp-accent); }
   html.sp-on .sp-total { font-weight: 600; font-size: 15px; }
@@ -4146,9 +4142,7 @@
     html.sp-on #rwResults:has(#rwPlayer) > :has(.rw-list) { grid-column: 2; max-height: calc(100vh - 110px); overflow: auto; }
   }
   @media (max-width: 720px) {
-    html.sp-on .sp-gobtns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    html.sp-on .sp-gobtn { min-height: 76px; padding: 12px; font-size: 13px; gap: 10px; }
-    html.sp-on .sp-pager .sp-pg:not(.on) { display: none; }
+        html.sp-on .sp-pager .sp-pg:not(.on) { display: none; }
   }
   /* ══ ?ui=spec end ═══════════════════════════════════════════════════════ */
   /* Which look this is, and the way back. */
@@ -5072,7 +5066,7 @@ function rwMergePublished(eid, local) {
 // One release number across index.html, proxy.js and sw.js, so the debug page
 // can prove all three are the versions you just deployed. Bump all three
 // together; a mismatch means one of the files didn't land.
-const APP_BUILD = 'v220';
+const APP_BUILD = 'v221';
 
 const vsDebug = {
   errors: [],        // last few failed API calls
@@ -9054,7 +9048,7 @@ async function specHome() {
   const t = d.team;
   SPEC.myName = t.team_name || ''; specAvatar();
   const pct = v => v === null || v === undefined || isNaN(v) ? '—' : Math.round(v) + '%';
-  const S = specPlayed(d, 'all'), recent = S.slice(-5).reverse();
+  const S = specPlayed(d, 'all'), recent = S.slice(-8).reverse();
   const next = (d.upcomingList || [])[0], last = (d.eventsList || [])[0], ev = next || last;
   const evDay = ev && ev.start ? evDate(ev.start, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) : '';
   const stats = [
@@ -9064,7 +9058,6 @@ async function specHome() {
     ['AWP rate', pct(d.awpRate), d.totalRankedMatches ? `${d.finalAwpCount} of ${d.totalRankedMatches} qualifiers` : 'no data'],
     ['Events', String((d.eventsList || []).length), `${(d.eventsList || []).filter(e => /signature/i.test(e.name || '')).length} signature event`]
   ];
-  const links = [['scout', 'Scout a team', 'scout'], ['tournament', ev ? 'Our event' : 'Tournament', 'trophy'], ['rewatch', 'Jumper', 'play'], ['favs', 'Favorites', 'star'], ['simulator', 'Find an event', 'compass'], ['skills', 'Skills rankings', 'bars']];
   const loc = d.locationStr && d.locationStr !== '—' ? d.locationStr : '';
   const box = document.createElement('div');
   box.className = 'sp-home';
@@ -9078,10 +9071,19 @@ async function specHome() {
     <div class="sp-home-grid"><div><div class="sp-chart-h"><span class="sp-h2">Recent results</span><button type="button" class="sp-link" onclick="specScoutTeamNow('${teamAttr(n)}', 'matches')">All matches</button></div>
       ${recent.length ? `<div class="sp-table"><table><thead><tr><th>Match</th><th>Partner</th><th>Opponents</th><th class="num">Score</th><th class="num">Result</th></tr></thead><tbody>
       ${recent.map(x => `<tr><td>${esc(x.name)}</td><td>${x.partners.map(esc).join(' + ')}</td><td>${x.opp.map(esc).join(' + ')}</td><td class="num">${x.s} – ${x.o}</td><td class="num">${x.s > x.o ? '<span class="sp-win">Win</span>' : x.s < x.o ? '<span class="sp-cap">Loss</span>' : '<span class="sp-cap">Tie</span>'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="sp-empty">No matches played yet this season.</div>'}</div>
-      <div><div class="sp-chart-h"><span class="sp-h2">Go to</span></div><div class="sp-gobtns">${links.map(([tab, l, i]) => `<button type="button" class="sp-gobtn" data-go="${teamAttr(tab)}" onclick="specQuick(this.dataset.go)">${spI(i)}<span>${l}</span></button>`).join('')}</div></div></div>`;
-  SPEC.homeEv = ev ? ev.id : null;
+      </div>`;
   host.querySelectorAll(':scope > .home-head, :scope > .home-grid, :scope > #homeChart').forEach(el => el.classList.add('sp-hide'));
   host.insertBefore(box, host.firstChild);
+  // v221: the robot tracker's numbers in the same row, marked * (asked: the
+  // "Go to" buttons only repeated the tabs; this is something the page lacked).
+  specTracked(n).then(T => {
+    if (!T || !T.P || !box.isConnected) return;
+    const row = box.querySelector('.sp-stats');
+    const add = (k, v, sub) => row.insertAdjacentHTML('beforeend', `<div class="sp-stat"><div class="sp-stat-k">${k}</div><div class="sp-stat-v">${esc(v)}</div><div class="sp-stat-s">${esc(sub)}</div></div>`);
+    add('Pins a match', T.P.pins.toFixed(1) + '*', `${(T.P.auto || 0).toFixed(1)}* in autonomous`);
+    if (T.P.t5) add('Fastest 5 pins', T.P.t5.toFixed(1) + ' s*', `${T.per.size} matches tracked`);
+    row.insertAdjacentHTML('afterend', '<div class="sp-note sp-trk-foot">* Tracked by machine learning.</div>');
+  });
   const coach = host.querySelector('#vtCoach');
   if (coach && !coach.closest('.sp-more')) {
     const det = document.createElement('details');
@@ -9090,10 +9092,6 @@ async function specHome() {
     coach.parentNode.insertBefore(det, coach);
     det.appendChild(coach);
   }
-}
-function specQuick(tab) {
-  if (tab === 'tournament' && SPEC.homeEv) { try { favOpenEvent(vsMyTeam(), SPEC.homeEv); } catch (e) {} return; }
-  specGo(tab);
 }
 function specScoutTeamNow(num, pane) {
   window._spScoutPane = pane || 'ov';
