@@ -31,7 +31,10 @@ d.getElementById('detailTeamInput').value = '66449A';
 await win.eval('runDetailedScout()');
 await settle(win, 500);
 const sc = d.querySelector('#detailResults .sp-scout');
-ok('Scout: Overview, Matches, Stats breakdown', sc && [...sc.querySelectorAll('.sp-tabs button')].map(b => b.textContent.trim()).join('|') === 'Overview|Matches|Stats breakdown');
+// v223: "swap stat breakdown and matches".
+ok('Scout: Overview, Stats breakdown, Matches', sc && [...sc.querySelectorAll('.sp-tabs button')].map(b => b.textContent.trim()).join('|') === 'Overview|Stats breakdown|Matches');
+ok('the season\'s events on the Overview', !!sc.querySelector('.sp-pane[data-pane="ov"] .sp-ovblock'));
+ok('no fastest-5 number anywhere in the look (reported very inaccurate)', !/Fastest 5 pins/.test(src.slice(src.indexOf('// ══ ?ui=spec begin'), src.indexOf('// ══ ?ui=spec end'))));
 // v222 added AP a match: seven.
 ok('seven headline numbers', sc && sc.querySelectorAll('.sp-stat').length === 7 && /89%/.test(sc.querySelector('.sp-stat-v').textContent));
 ok('the team profile as six bars', sc && sc.querySelectorAll('.sp-bars .sp-bar').length === 6);
