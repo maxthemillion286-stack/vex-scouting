@@ -8,7 +8,7 @@ const ok = (name, cond, d) => { if (cond) { pass++; console.log('  ok   ' + name
 const src = fs.readFileSync('../src/index.html', 'utf8');
 console.log('t199 — v222');
 ok('AP a match is worked out from the rankings and kept', /const apPerMatch = totalRankedMatches > 0 \? rankingApTotal \/ totalRankedMatches : null;/.test(src) && /autonRate, apTotal, apPerMatch,/.test(src));
-ok('and shown in the breakdown', /row\('AP a match'/.test(src));
+ok('and shown in the breakdown', /row\('AP', d\.apTotal/.test(src));
 const { win, errors } = await boot({ store: { vex_ui: 'spec', vex_my_team: '66449A', vex_theme: 'dark-lavender' } });
 // The split, by itself.
 const pts = new win.Map([['9:1', new win.Map([['1A', 30], ['2B', 10]])]]);
@@ -31,7 +31,9 @@ await win.eval('runDetailedScout()');
 await settle(win, 500);
 const vals = [...win.document.querySelectorAll('.sp-bars .sp-bar-v')].map(e => e.textContent.trim());
 ok('the profile shows real numbers', vals[0] === '89%' && vals.includes('#1') && vals.some(v => /^±\d+ pts$/.test(v)) && vals.includes('9 matches'), vals.join(' | '));
-ok('AP among the headline numbers', [...win.document.querySelectorAll('.sp-stat-k')].some(e => e.textContent === 'AP a match'));
+// v224: "ap percentage".
+ok('AP rate among the headline numbers, as a percentage', [...win.document.querySelectorAll('.sp-stat')].some(e => e.querySelector('.sp-stat-k').textContent === 'AP rate'));
+ok('the logo is the site\'s hexagon again', /M12 2L2 7v10l10 5 10-5V7L12 2z/.test(src.slice(src.indexOf('const SP_LOGO'), src.indexOf('const SP_LOGO') + 400)));
 ok('the chart: a line to read at a glance, and a switch to each match', /a match over the last 3/.test(win.document.querySelector('.sp-glance').textContent) && win.document.querySelectorAll('.sp-scores .sp-seg button').length === 2);
 ok('no errors', errors.length === 0, errors.join('\n'));
 ok('release is v222 or later', /const APP_BUILD = 'v(22[2-9]|2[3-9]\d)'/.test(src));
