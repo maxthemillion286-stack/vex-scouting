@@ -3595,6 +3595,19 @@
   html.ui-dash .dsh-chip text { fill: #ededf2; font-size: 11px; font-weight: 600; }
   html.ui-dash .dsh-chip.none text { fill: #6c6f7b; font-weight: 500; }
   html.ui-dash .dsh-empty { padding: 60px 0; text-align: center; color: #6c6f7b; font-size: 13px; }
+  /* v218: what uses the database's space (Settings). */
+  .vt-space-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .vt-space { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-md, 10px); background: var(--card2); }
+  .vt-space-total { margin-bottom: 10px; color: var(--text-dim); }
+  .vt-space-total b { color: var(--text); }
+  .vt-space-total .vt-space-full { color: #ff6b6b; }
+  .vt-space-row { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(60px, 1fr) 64px 48px; align-items: center; gap: 10px; padding: 5px 0; border-top: 1px solid var(--border); font-size: 13px; }
+  .vt-space-name { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vt-space-bar { height: 8px; border-radius: 4px; background: var(--card); overflow: hidden; }
+  .vt-space-bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+  .vt-space-mb { text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+  .vt-space-n { text-align: right; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
   /* Which look this is, and the way back. */
   .ui-chip { position: fixed; right: 14px; bottom: 14px; z-index: 60; display: flex; gap: 10px; align-items: center;
     background: var(--card2); color: var(--text-dim); border: 1px solid var(--border); border-radius: 999px;
@@ -3865,9 +3878,10 @@
       <p class="set-p" style="margin-top:14px"><strong>Teach the robot finder.</strong> The desktop app sends the frames it was least sure of here, so they can be corrected on any device, a phone included. What you correct goes back to the app for training.</p>
       <div><button class="btn btn-secondary" onclick="vtReviewOpen()">Review frames</button></div>
       <!-- v214: the database's 250 MB -->
-      <p class="set-p" style="margin-top:14px"><strong>Database space.</strong> Match recordings are now saved compressed. Squeeze the ones saved before, to free up space (nothing is lost; it takes a minute or two).</p>
-      <div><button class="btn btn-secondary" id="vtCompactBtn" onclick="vtCompact()">Free up database space</button></div>
+      <p class="set-p" style="margin-top:14px"><strong>Database space.</strong> The database holds 250 MB. When it is full nothing new is saved (the desktop app keeps what it tracks and sends it once there is room). Squeeze the recordings saved before v214 to free space (nothing is lost; it takes a minute or two), and see what else uses it.</p>
+      <div class="vt-space-btns"><button class="btn btn-secondary" id="vtCompactBtn" onclick="vtCompact()">Free up database space</button><button class="btn btn-secondary" id="vtSpaceBtn" onclick="vtSpace()">See what uses the space</button></div>
       <div class="rw-hint" id="vtCompactSay"></div>
+      <div id="vtSpaceOut"></div>
       <!-- v208: "is there pcs on the cloud i can train on" -->
       <p class="set-p" style="margin-top:14px"><strong>Track on a free cloud computer.</strong> Kaggle lends a graphics card for up to 12 hours at a time, free, and it does what the desktop app does with the matches the website asked for, scouting first. Download the notebook, then on kaggle.com: Create, Import Notebook. Its first page says the rest. YouTube sometimes refuses cloud computers; the notebook checks that first.</p>
       <div><a class="btn btn-secondary" href="/cloud/VEX_Tracker_Cloud.ipynb" download>Download the cloud notebook</a></div>
@@ -4515,7 +4529,7 @@ function rwMergePublished(eid, local) {
 // One release number across index.html, proxy.js and sw.js, so the debug page
 // can prove all three are the versions you just deployed. Bump all three
 // together; a mismatch means one of the files didn't land.
-const APP_BUILD = 'v217';
+const APP_BUILD = 'v218';
 
 const vsDebug = {
   errors: [],        // last few failed API calls
@@ -11636,14 +11650,79 @@ async function vtCompact() {
   try {
     for (let i = 0; i < 2000; i++) {
       const r = await vtApi('POST', '', { passcode: pass, compact: { cursor } });
-      if (!r.ok) { if (say) say.textContent = 'Stopped: ' + ((r.body && r.body.error) || 'try again'); return; }
+      if (!r.ok) { if (say) say.textContent = 'Stopped: ' + ((r.body && r.body.error) || 'try again') + (r.status === 507 ? '. Delete something below first, then try again.' : ''); return; }
       seen += r.body.seen; packed += r.body.packed; saved += r.body.saved;
       if (say) say.textContent = `Looked at ${seen} recordings, squeezed ${packed}, freed about ${(saved / 1e6).toFixed(1)} MB…`;
       cursor = r.body.next;
       if (r.body.done) break;
     }
     if (say) say.textContent = `Done: ${packed} recordings squeezed, about ${(saved / 1e6).toFixed(1)} MB freed.`;
+    if (document.getElementById('vtSpaceOut')?.innerHTML) vtSpace();
   } finally { if (btn) btn.disabled = false; }
+}
+
+// v218: reported (the app's log, match after match: "storage: ERR DB
+// capacity quota exceeded"): the database was full. What fills it, by kind,
+// with what can go without losing anything in use.
+const VT_SPACE_KINDS = {
+  'vt:m': 'Match recordings', 'vt:frame': 'Pictures waiting for review', 'vt:model': 'Robot finder trained in the app',
+  'vt:team': 'Match summaries, by team', 'vt:s': 'Match summaries, by event', 'vt:learn': 'What the app learned about each stream',
+  'vt:trec': "Lists of each team's recordings", 'vt:ev': "Lists of each event's recordings", 'vt:field': 'Field corners marked',
+  'vt:cal': 'Stream match times', 'vt:jobs': 'Work sent to the app', 'vt:labels': 'Corrected frames'
+};
+const VT_DB_BYTES = 250e6;
+async function vtSpace() {
+  const out = document.getElementById('vtSpaceOut'), btn = document.getElementById('vtSpaceBtn');
+  const pass = lsGet(VT_PASS_KEY);
+  if (!out) return;
+  if (!pass) { out.innerHTML = '<div class="rw-hint">Needs the admin key saved on this device.</div>'; return; }
+  if (btn) btn.disabled = true;
+  out.innerHTML = '<div class="rw-hint">Adding it up…</div>';
+  const kinds = {};
+  let cursor = '0', model = null;
+  try {
+    for (let i = 0; i < 500; i++) {
+      const r = await vtApi('POST', '', { passcode: pass, space: { cursor } });
+      if (!r.ok) { out.innerHTML = `<div class="rw-hint">Stopped: ${esc((r.body && r.body.error) || 'try again')}</div>`; return; }
+      if (i === 0) model = r.body.model || null;
+      for (const [k, v] of Object.entries(r.body.kinds || {})) { const o = kinds[k] || (kinds[k] = { n: 0, bytes: 0 }); o.n += v.n; o.bytes += v.bytes; }
+      cursor = r.body.next;
+      if (r.body.done) break;
+    }
+    vtSpaceShow(kinds);
+  } finally { if (btn) btn.disabled = false; }
+}
+function vtSpaceShow(kinds) {
+  const out = document.getElementById('vtSpaceOut');
+  if (!out) return;
+  const rows = Object.entries(kinds).sort((a, b) => b[1].bytes - a[1].bytes);
+  const total = rows.reduce((t, [, v]) => t + v.bytes, 0), mb = b => (b / 1e6).toFixed(b >= 1e7 ? 0 : 1) + ' MB';
+  const top = Math.max(1, ...rows.map(([, v]) => v.bytes));
+  const fr = kinds['vt:frame'], md = kinds['vt:model'];
+  out.innerHTML = `<div class="vt-space">
+    <div class="vt-space-total">About <b>${mb(total)}</b> of ${mb(VT_DB_BYTES)} used${total >= VT_DB_BYTES * 0.97 ? ' — <b class="vt-space-full">full</b>' : ''}</div>
+    ${rows.map(([k, v]) => `<div class="vt-space-row"><span class="vt-space-name">${esc(VT_SPACE_KINDS[k] || k)}</span><span class="vt-space-bar"><i style="width:${Math.max(1, Math.round(100 * v.bytes / top))}%"></i></span><span class="vt-space-mb">${mb(v.bytes)}</span><span class="vt-space-n">${v.n}</span></div>`).join('')}
+    <div class="vt-space-btns">
+      ${fr && fr.n ? `<button class="btn btn-secondary" onclick="vtTidy('frames')">Delete the ${fr.n} pictures waiting for review (${mb(fr.bytes)})</button>` : ''}
+      ${md && md.n ? `<button class="btn btn-secondary" onclick="vtTidy('models')">Delete robot finder files not in use</button>` : ''}
+    </div>
+    <div class="rw-hint">Pictures waiting for review: the app sends new ones when it is next unsure. Finder files not in use: left over from an earlier finder, or one that was not sent whole; the one in use is kept.</div>
+  </div>`;
+}
+async function vtTidy(what) {
+  const pass = lsGet(VT_PASS_KEY), say = document.getElementById('vtCompactSay');
+  if (!pass) return;
+  let cursor = '0', removed = 0;
+  for (let i = 0; i < 500; i++) {
+    const r = await vtApi('POST', '', { passcode: pass, tidy: { what, cursor } });
+    if (!r.ok) { if (say) say.textContent = 'Stopped: ' + ((r.body && r.body.error) || 'try again'); return; }
+    removed += r.body.removed || 0;
+    if (say) say.textContent = `Deleted ${removed}…`;
+    cursor = r.body.next;
+    if (r.body.done) break;
+  }
+  if (say) say.textContent = `Deleted ${removed} ${what === 'frames' ? 'pictures' : 'finder files'}.`;
+  vtSpace();
 }
 async function vtCalibSave(ev, num) {
   const pass = vtPass();

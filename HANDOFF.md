@@ -5,7 +5,7 @@ with no memory of the sessions that produced it. Read this before changing
 anything in the Jumper or `api/proxy.js`; several of the bugs below were fixed,
 regressed, and fixed again because the reasoning wasn't written down.
 
-Current release: **v217**. Everything green: 153 test files.
+Current release: **v218**. Everything green: 154 test files.
 
 **Since v132 the page is edited in `src/index.html` and `index.html` is BUILT** (`node tools/build.mjs`, needs `npm install`). Never edit `index.html` by hand; t122 fails if it is not exactly what the source builds. `APP_BUILD` lives in `src/index.html`. (The `v19` in §8's
 example output is an example; the number in the three files is what counts.)
@@ -2972,6 +2972,20 @@ on 2026-11-16 mentioned a 10-point autonomous bonus for qualification matches,
 so `VT_PTS_AUTO` may be 2 high — negligible against match totals, but check.
 Matches tracked before v115 have no pins and cannot be checked without being
 tracked again.
+
+**v218 (app 2.70) — the database full.** The app's log, match after match:
+"storage: ERR DB capacity quota exceeded" (Upstash free plan, 250 MB). A
+full Upstash database refuses every write, even a SET that shrinks a value,
+but not DEL, so `compact` now sends DEL then SET for each recording (a SET
+refused after its DEL is tried once more; 507 if it still fails). New admin
+POSTs: `space: {cursor}` (SCAN 300 a call; STRLEN, or MEMORY USAGE for sets
+and hashes, added up by `keyKind`) and `tidy: {what: 'models'|'frames',
+cursor}` (finder parts of any tag but `vt:model:cur`'s; every `vt:frame:*`
+and then `vt:frames`). Settings → Database space → "See what uses the space"
+shows it with the tidy buttons. App: `post_rec` refused for space → the
+recording goes to data/outbox (`keep_for_later`), `do_jobs` sends the outbox
+first (`send_outbox`) and does not track again a match still kept there.
+Check: t196.
 
 **v217 — dash follows the theme.** "Why is there the mac icon too. Icons
 aren't centered. Grey and black theme selected, it's still purple." The

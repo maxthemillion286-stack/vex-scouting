@@ -26,7 +26,7 @@ import urllib.request, urllib.error, urllib.parse
 from concurrent.futures import ProcessPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = '2.69'
+VERSION = '2.70'
 INTERACTIVE = True                # False when a button started this, not a person at the console
 HERE = os.path.dirname(os.path.abspath(__file__))
 # v2.67: the training tools must never install their own onnxruntime over the graphics card's
@@ -3216,6 +3216,80 @@ def post_rec(site, ev, job, rec):
         r = site.post({'ev': str(ev), 'id': str(job['id']), 'rec': rec})
     return r
 
+# v2.70: reported (a screenshot of "not saved: the website refused it:
+# storage: ERR DB capacity quota exceeded" on match after match): the
+# website's database was full, and every match tracked was thrown away. Now a
+# match the website has no room for is kept on this computer, in data/outbox,
+# and sent at the start of the next run, before anything is tracked again.
+OUTBOX = os.path.join(DIRS['data'], 'outbox')
+
+def db_full(r):
+    return 'capacity quota' in str((r or {}).get('error') or '').lower()
+
+def outbox_key(ev, jid):
+    return '%s_%s.json' % (re.sub(r'[^0-9]', '', str(ev)) or '0', re.sub(r'[^0-9]', '', str(jid)) or '0')
+
+def keep_for_later(ev, job, rec):
+    try:
+        os.makedirs(OUTBOX, exist_ok=True)
+        path = os.path.join(OUTBOX, outbox_key(ev, job['id']))
+        with open(path + '.part', 'w', encoding='utf-8') as f:
+            json.dump({'ev': str(ev), 'id': str(job['id']), 'name': job.get('name'), 'rec': rec}, f)
+        os.replace(path + '.part', path)
+        return True
+    except Exception:
+        return False
+
+def outbox_list():
+    try:
+        return sorted(n for n in os.listdir(OUTBOX) if n.endswith('.json'))
+    except OSError:
+        return []
+
+def send_outbox(site, say_=None):
+    """Send what was kept while the website was full. Returns (sent, left)."""
+    names = outbox_list()
+    if not names:
+        return 0, 0
+    if say_:
+        say_('Sending %d tracked matches kept on this computer while the website\'s database was full…' % len(names))
+    sent = 0
+    for i, n in enumerate(names):
+        path = os.path.join(OUTBOX, n)
+        try:
+            with open(path, encoding='utf-8') as f:
+                k = json.load(f)
+        except Exception:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+            continue
+        r = post_rec(site, k['ev'], {'id': k['id']}, k['rec'])
+        if r and r.get('ok'):
+            sent += 1
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+        elif db_full(r):
+            left = len(names) - i
+            if say_:
+                say_('  The website\'s database is still full: %d sent, %d still kept here. On the website: Settings → '
+                     'Database space → "See what uses the space", and free some.' % (sent, left))
+            return sent, left
+        else:
+            # Refused for another reason (it changed on the website meanwhile): not kept for ever.
+            if say_:
+                say_('  %s: not saved: %s' % (k.get('name') or k['id'], str((r or {}).get('error'))))
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+    if say_:
+        say_('  Sent %d.' % sent)
+    return sent, 0
+
 def work_chunk(args):
     """One worker: a run of consecutive matches from one video."""
     global _EYES, _SHARE
@@ -3260,7 +3334,10 @@ def work_chunk(args):
                         keep_checks(ev, job, rec, checks)
                     except Exception:
                         pass
-                if not saved:
+                if not saved and db_full(r) and keep_for_later(ev, job, rec):
+                    saved = None
+                    why = 'the website\'s database is full: kept on this computer, and sent at the start of the next run'
+                elif not saved:
                     why = 'the website refused it: ' + str((r or {}).get('error'))
             plates = sum(1 for fr in (rec['f'] if rec else []) for i in range(fr[1]) if fr[2 + 10 * i + 9])
             pins = 0
@@ -3734,6 +3811,8 @@ def do_jobs(cfg):
     site = Site(cfg)
     if not need_key(cfg, site):
         return
+    sent, kept = send_outbox(site, say)
+    waiting = set(n[:-5] for n in outbox_list())       # still kept here: not tracked again
     r = site.get('?jobs=1')
     events = r.get('events') or []
     if not events:
@@ -3758,7 +3837,7 @@ def do_jobs(cfg):
         per_ev[ev] = (jobs, have)
         asked += len(jobs)
         for j in jobs:
-            if str(j['id']) in have:
+            if str(j['id']) in have or outbox_key(ev, j['id'])[:-5] in waiting:
                 done_already += 1
             elif tries.get('%s:%s' % (ev, j['id']), 0) >= JOB_TRIES:
                 gave.setdefault(ev, []).append(str(j.get('name') or j['id']))
