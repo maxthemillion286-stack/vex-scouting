@@ -78,6 +78,22 @@ async function redis(E, commands) {
   return out.map(o => o && o.result);
 }
 
+// v218: the same, but an error is handed back with its command instead of
+// ending the call (STRLEN on a hash says WRONGTYPE; that is an answer here).
+async function redisEach(E, commands) {
+  const r = await fetch(E.url + '/pipeline', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + E.token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(commands)
+  });
+  if (!r.ok) throw new Error('storage answered ' + r.status);
+  const out = await r.json();
+  if (!Array.isArray(out)) throw new Error('storage answered something unexpected');
+  return out.map(o => (o && o.error) ? { error: String(o.error) } : { result: o && o.result });
+}
+// What a key is, for the space report: 'vt:m:123:456' → 'vt:m'.
+export const keyKind = k => String(k).split(':').slice(0, 2).join(':');
+
 // ── Recordings kept compressed (v214) ─────────────────────────────────────
 // Reported: the database "says im almost out" of its 250 MB. A recording is
 // mostly long lists of whole numbers in JSON, which squeeze several times
@@ -480,16 +496,75 @@ export default async function handler(req, res) {
         let packed = 0, before = 0, after = 0;
         if (keys.length) {
           const vals = await redis(E, keys.map(k => ['GET', k]));
-          const sets = [];
+          // v218: reported the database full ("ERR DB capacity quota
+          // exceeded"); a full database refuses every SET, even one that
+          // makes a recording smaller, but not a DEL. So each recording is
+          // let go first and put back squeezed, in that order, in one go:
+          // the DEL frees more than the SET then needs.
+          const cmds = [];
           keys.forEach((k, i) => {
             const v = vals[i];
             if (typeof v !== 'string' || v.startsWith('z:')) return;
             const z = packRec(v);
-            if (z.length < v.length) { sets.push(['SET', k, z]); packed++; before += v.length; after += z.length; }
+            if (z.length < v.length) { cmds.push(['DEL', k], ['SET', k, z]); packed++; before += v.length; after += z.length; }
           });
-          if (sets.length) await redis(E, sets);
+          if (cmds.length) {
+            const got = await redisEach(E, cmds);
+            // A SET refused after its DEL is tried once more on its own.
+            const again = [];
+            for (let i = 1; i < cmds.length; i += 2) if (got[i] && got[i].error) again.push(cmds[i]);
+            if (again.length) {
+              const got2 = await redisEach(E, again);
+              const lost = got2.filter(g => g.error).length;
+              if (lost) return res.status(507).json({ error: 'storage full: ' + lost + ' recordings could not be put back', next: cursor });
+            }
+          }
         }
         return res.status(200).json({ ok: true, next, done: next === '0', seen: keys.length, packed, saved: before - after });
+      }
+      if (body.space !== undefined) {
+        // v218: what uses the database's space, a page of keys a call (the
+        // website adds the pages up). Sizes are the stored text's length,
+        // near enough to what the database counts.
+        const cursor = /^\d{1,20}$/.test(String(body.space && body.space.cursor)) ? String(body.space.cursor) : '0';
+        const [page] = await redis(E, [['SCAN', cursor, 'MATCH', 'vt:*', 'COUNT', '300']]);
+        const next = String((page && page[0]) || '0'), keys = (page && page[1]) || [];
+        const kinds = {};
+        if (keys.length) {
+          const lens = await redisEach(E, keys.map(k => ['STRLEN', k]));
+          const other = keys.filter((k, i) => lens[i].error);
+          const mem = other.length ? await redisEach(E, other.map(k => ['MEMORY', 'USAGE', k])) : [];
+          const memOf = new Map(other.map((k, i) => [k, mem[i] && !mem[i].error ? Number(mem[i].result) || 0 : 0]));
+          keys.forEach((k, i) => {
+            const kind = keyKind(k), b = lens[i].error ? memOf.get(k) : Number(lens[i].result) || 0;
+            const o = kinds[kind] || (kinds[kind] = { n: 0, bytes: 0 });
+            o.n++; o.bytes += b;
+          });
+        }
+        let model = null;
+        if (cursor === '0') { const [cur] = await redis(E, [['GET', 'vt:model:cur']]); try { model = cur ? JSON.parse(cur).tag : null; } catch (e) {} }
+        return res.status(200).json({ ok: true, next, done: next === '0', kinds, model });
+      }
+      if (body.tidy !== undefined) {
+        // v218: two kinds of thing that can go without losing anything that
+        // is used: finder files left over from an earlier or half-sent finder
+        // ('models'), and the pictures waiting for review ('frames'), which
+        // the app sends again. A page of keys a call, like compact.
+        const T = body.tidy || {}, what = T.what;
+        if (what !== 'models' && what !== 'frames') return res.status(400).json({ error: 'bad tidy' });
+        const cursor = /^\d{1,20}$/.test(String(T.cursor)) ? String(T.cursor) : '0';
+        const [page] = await redis(E, [['SCAN', cursor, 'MATCH', what === 'models' ? 'vt:model:*' : 'vt:frame:*', 'COUNT', '200']]);
+        const next = String((page && page[0]) || '0'), keys = (page && page[1]) || [];
+        let gone = keys;
+        if (what === 'models') {
+          const [cur] = await redis(E, [['GET', 'vt:model:cur']]);
+          let tag = null; try { tag = cur ? JSON.parse(cur).tag : null; } catch (e) {}
+          gone = keys.filter(k => k !== 'vt:model:cur' && (!tag || !k.startsWith(`vt:model:${tag}:`)) && /^vt:model:[^:]+:\d+$/.test(k));
+        }
+        const cmds = gone.map(k => ['DEL', k]);
+        if (what === 'frames' && next === '0') cmds.push(['DEL', 'vt:frames']);
+        if (cmds.length) await redis(E, cmds);
+        return res.status(200).json({ ok: true, next, done: next === '0', removed: gone.length });
       }
       if (body.calib !== undefined) {
         // v198: one event's counts corrected to a team's real numbers.
