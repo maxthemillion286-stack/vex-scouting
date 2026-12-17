@@ -20,13 +20,48 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
 
+<!-- v215: try another look with ?ui=NAME (kept on this device; ?ui=off goes back).
+     Set before anything paints, so there is no flash of the usual look.
+     data-tests-src: the tests take the first script tag without "src=" in it
+     to be the app; this attribute keeps this small one out of that. -->
+<script data-tests-src="none">
+(function () {
+  var UIS = { dash: 1 };
+  try {
+    var q = new URLSearchParams(location.search), want = q.get('ui');
+    if (want !== null) {
+      want = String(want).toLowerCase();
+      if (UIS[want]) localStorage.setItem('vex_ui', want); else localStorage.removeItem('vex_ui');
+    }
+    var ui = localStorage.getItem('vex_ui');
+    if (ui && UIS[ui]) {
+      document.documentElement.className += ' ui-' + ui;
+      document.documentElement.dataset.ui = ui;
+      addEventListener('DOMContentLoaded', function () {
+        var el = document.getElementById('uiChip');
+        if (el) {
+          el.innerHTML = 'Trying the <b>' + ui + '</b> look · <a href="?ui=off">back to normal</a>';
+          el.hidden = false;
+          if (innerWidth < 700) setTimeout(function () { el.hidden = true; }, 6000);   // out of the way on a phone
+        }
+        // Tab names as words ("Skills rankings"), not capitals: flex buttons take no ::first-letter.
+        document.querySelectorAll('.tab-btn').forEach(function (b) {
+          var t = b.firstChild;
+          if (t && t.nodeType === 3 && t.nodeValue.trim()) { var v = t.nodeValue.trim().toLowerCase(); t.nodeValue = v.charAt(0).toUpperCase() + v.slice(1); }
+          if (b.dataset.short) { var w = b.dataset.short.toLowerCase(); b.dataset.short = w.charAt(0).toUpperCase() + w.slice(1); }
+        });
+      });
+    }
+  } catch (e) {}
+})();
+</script>
 <!-- Warm the font connection early: saves a DNS+TLS round trip on slow links -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- Load fonts without blocking first paint. The UI appears immediately in the
      fallback face and upgrades when the webfont arrives (display=swap). -->
 <link rel="stylesheet" media="print" onload="this.media='all'"
-  href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Oswald:wght@300;400;500;600;700&display=swap">
+  href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Oswald:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Oswald:wght@300;400;500;600;700&display=swap"></noscript>
 <style>
   :root {
@@ -2125,6 +2160,11 @@
     .tab-panel.has-results > .rw-or-row,
     .tab-panel.has-results > .sim-hint,
     .tab-panel.has-results > #rwEventPicker:empty { display: none; }
+    .rw-evrow { display: flex; align-items: stretch; gap: 8px; }
+    .rw-evrow > .rw-event { flex: 1; min-width: 0; }
+    .rw-evtick { display: flex; align-items: center; padding: 0 4px; cursor: pointer; }
+    .rw-evtick input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+    .rw-sendmany { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
     .tab-panel.has-results.show-controls > .section-label,
     .tab-panel.has-results.show-controls > .rw-or-row,
     .tab-panel.has-results.show-controls > .sim-hint { display: block; }
@@ -2846,6 +2886,58 @@
      "way too big". Only very large monitors are enlarged now, and gently. */
   @media (min-width: 2400px) { body { zoom: 1.12; } }
   @media (min-width: 3200px) { body { zoom: 1.4; } }
+
+  /* ══ ?ui=dash (v215): a calm analytics-dashboard look ══════════════════
+     Asked: "make the website like how i add ?debug to like ?ui… and we try
+     out new uis". Slate, one lavender accent, Inter, rounded cards, and the
+     tabs as a sidebar on wide screens. Only colours, type and layout change. */
+  html.ui-dash body {
+    --accent: #8b7fe0; --accent-bright: #a99cf0; --accent-dim: #4a4380;
+    --accent-glow: rgba(139,127,224,0.30);
+    --bg: #0d0f14; --card: #14171e; --card2: #1a1d26; --border: #262a35;
+    --text: #eceef3; --text-dim: #a3a9b6; --text-muted: #6f7583;
+    --grad1: transparent; --grad2: transparent;
+    --display: 'Inter', system-ui, sans-serif; --body: 'Inter', system-ui, sans-serif; --mono: 'Inter', system-ui, sans-serif;
+    --r-sm: 8px; --r-md: 12px; --r-lg: 16px;
+    font-size: 15px; font-variant-numeric: tabular-nums;
+  }
+  html.ui-dash body * { letter-spacing: 0 !important; }
+  html.ui-dash body::before { display: none; }
+  html.ui-dash .input-label, html.ui-dash .detail-block-label { text-transform: lowercase; }
+  html.ui-dash .input-label::first-letter, html.ui-dash .detail-block-label::first-letter { text-transform: uppercase; }
+  html.ui-dash .btn { letter-spacing: 0.3px; border-radius: 10px; font-weight: 600; }
+  html.ui-dash .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  @media (hover: hover) { html.ui-dash .btn-primary:hover { background: var(--accent-bright); } }
+  html.ui-dash input, html.ui-dash select, html.ui-dash .input-wrap > * { border-radius: 10px; }
+  html.ui-dash [class*="card"], html.ui-dash .rw-block, html.ui-dash .detail-block, html.ui-dash .error-box { border-radius: 14px; }
+  html.ui-dash header { border-bottom: 1px solid var(--border); background: var(--bg); }
+  html.ui-dash .logo-title { letter-spacing: 0.5px; }
+  html.ui-dash .logo-sub { letter-spacing: 0.5px; text-transform: none; }
+  html.ui-dash .tab-indicator { background: var(--accent-bright); }
+  @media (min-width: 1000px) {
+    html.ui-dash body { padding-left: 232px; }
+    html.ui-dash .tabs-nav {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 232px; z-index: 20;
+      flex-direction: column; gap: 4px; padding: 92px 14px 20px; margin: 0;
+      background: #101218; border-bottom: 0; border-right: 1px solid var(--border);
+    }
+    html.ui-dash .tabs-nav .tab-btn {
+      display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+      padding: 10px 14px; border-radius: 10px; font-size: 14px; font-weight: 500; color: var(--text-dim);
+    }
+    html.ui-dash .tabs-nav .tab-btn .tab-ico { display: block; order: -1; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    @media (hover: hover) { html.ui-dash .tabs-nav .tab-btn:hover { background: var(--card); color: var(--text); } }
+    html.ui-dash .tabs-nav .tab-btn.active { background: rgba(139,127,224,0.14); color: var(--text); }
+    html.ui-dash .tabs-nav .tab-btn.active .tab-ico { color: var(--accent-bright); }
+    html.ui-dash .tab-indicator { display: none; }
+    html.ui-dash header { position: relative; z-index: 21; }
+  }
+  /* Which look this is, and the way back. */
+  .ui-chip { position: fixed; right: 14px; bottom: 14px; z-index: 60; display: flex; gap: 10px; align-items: center;
+    background: var(--card2); color: var(--text-dim); border: 1px solid var(--border); border-radius: 999px;
+    padding: 6px 12px; font: 500 12px/1.2 var(--body); box-shadow: 0 6px 20px rgba(0,0,0,0.35); }
+  .ui-chip a { color: var(--accent-bright); text-decoration: none; }
+  @media (max-width: 700px) { .ui-chip { bottom: 76px; } }
 </style>
 </head>
 <body class="theme-dark-grey">
@@ -2856,6 +2948,7 @@
 <select id="seasonSelect" hidden></select>
 <select id="scoutGradeSelect" hidden><option value="High School" selected>High School</option><option value="Middle School">Middle School</option><option value="All">All Grades</option></select>
 
+<div class="ui-chip" id="uiChip" hidden></div>
 <header>
   <div class="container">
     <div class="header-inner">
@@ -3338,6 +3431,23 @@ function vsNavPush(key, label, restore) {
   } catch (e) {}
 }
 
+// v215: reported, "the back button often doesn't bring me to the last thing
+// i saw but the last thing before i pressed input". Scouting a team, finding
+// a team's events in the Jumper, the event finder and the skills board drew
+// their results without becoming a place, so Back skipped over them to
+// wherever you had been before. Now each is one, and going back to it fills
+// its boxes in again and runs it again.
+function vsNavHere(key, label, tab, fields, run) {
+  vsNavPush(key, label, async () => {
+    switchTab(tab);
+    for (const [id, v] of Object.entries(fields)) {
+      const el = document.getElementById(id);
+      if (el && v !== undefined && v !== null) { el.value = v; try { el.dispatchEvent(new Event('change')); } catch (e) {} }
+    }
+    await run();
+  });
+}
+
 async function vsNavGo(delta) {
   const j = vsNav.i + delta;
   if (j < 0 || j >= vsNav.stack.length || vsNav.busy) return;
@@ -3739,7 +3849,7 @@ function rwMergePublished(eid, local) {
 // One release number across index.html, proxy.js and sw.js, so the debug page
 // can prove all three are the versions you just deployed. Bump all three
 // together; a mismatch means one of the files didn't land.
-const APP_BUILD = 'v214';
+const APP_BUILD = 'v215';
 
 const vsDebug = {
   errors: [],        // last few failed API calls
@@ -4828,6 +4938,8 @@ async function rewatchLoadTeam() {
   const num = (document.getElementById('rwTeamInput').value || '').trim().toUpperCase();
   if (!num) { showError('⚠ Enter a team number.'); return; }
   showError('');
+  { const sea = document.getElementById('rwSeasonSelect').value || '';
+    vsNavHere(`rwteam:${num}:${sea}`, `${num}'s events`, 'rewatch', { rwTeamInput: num, rwSeasonSelect: sea }, rewatchLoadTeam); }
   const loading = document.getElementById('rwLoading');
   const status = t => { const el = document.getElementById('rwLoadingText'); if (el) el.textContent = t; };
   loading.classList.add('active');
@@ -6266,15 +6378,19 @@ function rewatchRender() {
   if (!ctx) { out.innerHTML = ''; return; }
   let html = '';
 
-  // Event chooser
+  // Event chooser. v215: with the admin key, a tick beside each event, to
+  // send several to the app at once ("i want a way to send multiple events
+  // to app instead of manually clicking into them").
+  const multi = !!lsGet(VT_PASS_KEY) && ctx.events.length > 1;
   html += `<div class="rw-block">
     <div class="detail-block-label">Event</div>
     <div class="rw-events">
-      ${ctx.events.map(e => `<button class="rw-event${String(e.id) === String(ctx.eventId) ? ' active' : ''}" onclick="rewatchSelectEvent('${teamAttr(e.id)}')">
+      ${ctx.events.map(e => `<div class="rw-evrow">${multi ? `<label class="rw-evtick" title="Send to the app"><input type="checkbox" class="vtSendPick" value="${teamAttr(e.id)}" onchange="vtSendPickCount()"></label>` : ''}<button class="rw-event${String(e.id) === String(ctx.eventId) ? ' active' : ''}" onclick="rewatchSelectEvent('${teamAttr(e.id)}')">
         <span class="rw-event-name">${esc(e.name || 'Event')}</span>
         <span class="rw-event-meta">${esc([e.sku, evDate(e.start), e.location?.region].filter(Boolean).join('  ·  '))}</span>
-      </button>`).join('')}
+      </button></div>`).join('')}
     </div>
+    ${multi ? `<div class="rw-sendmany"><button class="btn btn-secondary" onclick="vtSendPickAll()">Tick all</button><button class="btn btn-primary" id="vtSendManyBtn" onclick="vtSendMany()" disabled>Send ticked events to the app</button><span class="rw-hint" id="vtSendManySay">Tick events to send them all at once.</span></div>` : ''}
   </div>`;
 
   // The event that's open, on RobotEvents. The chooser above already prints
@@ -9385,6 +9501,52 @@ async function vtJobsSend(mode) {
     }
   } finally { vtJobsBusy = false; }
   say(sent ? `Sent ${sent} matches from ${events} event${events === 1 ? '' : 's'} to the desktop app${noVideo ? ` (${noVideo} events had no video)` : ''}. Start the app and choose "Track what the website asked for".` : 'Nothing could be sent.');
+}
+// v215: several events to the app at once, from the Jumper's list of a team's
+// events: each is opened out of sight (as "Scout these teams" does), its
+// matches with video sent, and the list put back as it was.
+function vtSendPickCount() {
+  const n = document.querySelectorAll('.vtSendPick:checked').length, b = document.getElementById('vtSendManyBtn');
+  if (b) { b.disabled = !n; b.textContent = n ? `Send ${n} ticked event${n === 1 ? '' : 's'} to the app` : 'Send ticked events to the app'; }
+}
+function vtSendPickAll() {
+  const all = [...document.querySelectorAll('.vtSendPick')], on = !all.every(c => c.checked);
+  all.forEach(c => { c.checked = on; });
+  vtSendPickCount();
+}
+async function vtSendMany() {
+  const say = t => { const el = document.getElementById('vtSendManySay'); if (el) el.textContent = t; };
+  const ids = [...document.querySelectorAll('.vtSendPick:checked')].map(c => c.value);
+  const pass = lsGet(VT_PASS_KEY);
+  if (!ids.length || !pass) return;
+  if (vtJobsBusy || vtRun) return say('Wait for what is running to finish first.');
+  const ctx = window._rwCtx;
+  if (!ctx) return;
+  const keep = { team: ctx.team, events: ctx.events, eventId: ctx.eventId };
+  vtJobsBusy = true;
+  let sent = 0, events = 0, noVideo = 0;
+  try {
+    for (const [k, id] of ids.entries()) {
+      say(`Event ${k + 1} of ${ids.length}: finding its video… (${sent} matches sent so far)`);
+      const e = keep.events.find(x => String(x.id) === String(id)) || { id };
+      try {
+        window._rwCtx = { team: null, events: [e], eventId: null, matches: [], videoId: null, cal: {}, calDay: null };
+        vsNav.mute = true;
+        try { await rewatchSelectEvent(id); } finally { vsNav.mute = false; }
+        const c = window._rwCtx;
+        const list = c && String(c.eventId) === String(id) ? vtQueueFrom(c) : [];
+        if (!list.length) { noVideo++; continue; }
+        const r = await vtApi('POST', '', { passcode: pass, jobs: { ev: String(id), list: list.slice(0, 600).map(vtJobClean) } });
+        if (r.ok) { sent += list.length; events++; } else noVideo++;
+      } catch (err) { noVideo++; }
+    }
+  } finally {
+    vtJobsBusy = false;
+    window._rwCtx = { team: keep.team, events: keep.events, eventId: null, matches: [], videoId: null, cal: {}, calDay: null };
+    vsNav.mute = true;
+    try { if (keep.eventId) await rewatchSelectEvent(keep.eventId); else rewatchRender(); } catch (e) {} finally { vsNav.mute = false; }
+  }
+  say(sent ? `Sent ${sent} matches from ${events} event${events === 1 ? '' : 's'} to the app${noVideo ? `; ${noVideo} had no video yet` : ''}.` : `Nothing could be sent: ${noVideo === ids.length ? 'none of them has video yet' : 'try again'}.`);
 }
 // Bring in what the app tracked: every event it was given work for. Each
 // recording is saved here like one this device watched; the summaries follow
@@ -14435,6 +14597,8 @@ async function loadSkillsRankings() {
     showError('⚠ Please select a season first.');
     return;
   }
+  vsNavHere(`skills:${seasonId}:${region}:${state}:${subregion}:${gradeLevel}`, 'Skills rankings', 'skills',
+    { skillsSeasonSelect: seasonId, regionSelect: region, stateSelect: state, subregionSelect: subregion, skillsGradeSelect: gradeLevel }, loadSkillsRankings);
 
   skillsState = {
     rankedItems: [],
@@ -18802,6 +18966,8 @@ async function runDetailedScout() {
   showError('');
   const seasonId = document.getElementById('detailSeasonSelect').value || null;
   const grade = document.getElementById('detailGradeSelect').value || 'High School';
+  vsNavHere(`scout:${teams.join(',')}:${seasonId || ''}:${grade}`, teams.length > 1 ? `${teams.length} teams` : teams[0], 'scout',
+    { detailTeamInput: input, detailSeasonSelect: seasonId, detailGradeSelect: grade }, runDetailedScout);
   const out = document.getElementById('detailResults');
   const loadingEl = document.getElementById('detailLoading');
   const loadingText = document.getElementById('detailLoadingText');
@@ -19818,6 +19984,8 @@ async function runEventScout() {
   const scope = document.getElementById('simEscoutScope').value || 'region';
   if (!you) { showError('⚠ Enter your team number — it determines your region and your projected standing.'); return; }
   showError('');
+  { const sea = document.getElementById('simSeasonSelect')?.value || '';
+    vsNavHere(`escout:${you}:${scope}:${sea}`, `Events for ${you}`, 'simulator', { simEscoutYou: you, simEscoutScope: scope, simSeasonSelect: sea }, runEventScout); }
   const resultsEl = document.getElementById('escoutResults');
   resultsEl.innerHTML = '';
   const loadingEl = document.getElementById('escoutLoading');

@@ -5,7 +5,7 @@ with no memory of the sessions that produced it. Read this before changing
 anything in the Jumper or `api/proxy.js`; several of the bugs below were fixed,
 regressed, and fixed again because the reasoning wasn't written down.
 
-Current release: **v214**. Everything green: 150 test files.
+Current release: **v215**. Everything green: 151 test files.
 
 **Since v132 the page is edited in `src/index.html` and `index.html` is BUILT** (`node tools/build.mjs`, needs `npm install`). Never edit `index.html` by hand; t122 fails if it is not exactly what the source builds. `APP_BUILD` lives in `src/index.html`. (The `v19` in §8's
 example output is an example; the number in the three files is what counts.)
@@ -2972,6 +2972,17 @@ on 2026-11-16 mentioned a 10-point autonomous bonus for qualification matches,
 so `VT_PTS_AUTO` may be 2 high — negligible against match totals, but check.
 Matches tracked before v115 have no pins and cannot be checked without being
 tracked again.
+
+**v215 — ?ui=, several events at once, Back.** `?ui=dash` (head script,
+before paint; kept in localStorage 'vex_ui'; `?ui=off` clears) puts
+`ui-dash` on <html>; every rule for a look is scoped under `html.ui-NAME`, so
+the normal site is untouched. Add a look by adding its name to `UIS` and its
+CSS. Jumper: with the admin key, each of a team's events has a tick, and
+"Send N ticked events to the app" (`vtSendMany`) opens each out of sight,
+sends its matches with video, and puts the list back. Back: scouting a team,
+finding a team's events, the event finder and the skills board were not
+places in `vsNav`, so Back skipped over them; `vsNavHere` makes each one,
+and going back fills its boxes in and runs it again. Check: t193.
 
 **v214 — recordings compressed.** Upstash's 250 MB storage was nearly full.
 vt:m:* are stored as 'z:' + base64(raw deflate) (`packRec`, ~4× smaller;
